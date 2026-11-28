@@ -103,19 +103,19 @@ export const LandingPage: React.FC = () => {
       : [100, 500, 2500, 10000];
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 overflow-x-hidden relative">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 overflow-x-clip relative">
       {/* Subtle Atmospheric Lighting */}
       <div className="blob-blue -top-24 right-0 opacity-60" />
       <div className="blob-emerald top-[35%] -left-24 opacity-40" />
 
       {/* Zone-Based Top Navigation Bar */}
       <header className="sticky top-0 z-50 bg-[#070B14]/85 backdrop-blur-xl border-b border-slate-800/80">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between gap-8">
-          <Link to="/landing" className="flex items-center gap-3 whitespace-nowrap shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-base shadow-lg shadow-blue-600/25">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-8">
+          <Link to="/landing" className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-base shadow-lg shadow-blue-600/25 shrink-0">
               F
             </div>
-            <span className="font-display font-bold text-lg tracking-tight text-white">
+            <span className="font-display font-bold text-[15px] sm:text-lg tracking-tight text-white truncate">
               Freedom Company
             </span>
           </Link>
@@ -135,7 +135,7 @@ export const LandingPage: React.FC = () => {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {!user && (
               <Link
                 to="/login"
@@ -146,7 +146,7 @@ export const LandingPage: React.FC = () => {
             )}
             <Link
               to={user ? '/dashboard' : '/register'}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-blue-600/25 whitespace-nowrap shrink-0"
+              className="px-3.5 sm:px-5 py-2 sm:py-2.5 min-h-[40px] flex items-center bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-lg shadow-blue-600/25 whitespace-nowrap shrink-0"
             >
               {user ? 'Dashboard' : 'Get Started'}
             </Link>
@@ -155,43 +155,43 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="max-w-6xl mx-auto px-6 pt-12 pb-10 lg:pt-16 lg:pb-14">
-        <div className="grid lg:grid-cols-12 gap-10 items-stretch">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-8 lg:pt-16 lg:pb-14">
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="lg:col-span-7 flex flex-col justify-between gap-8"
+            className="lg:col-span-7 flex flex-col justify-between gap-6 sm:gap-8 min-w-0"
           >
-            <div className="space-y-6">
-              <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+            <div className="space-y-5 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-blue-400">
                 <span>Global Multi-Currency Platform</span>
                 <span aria-hidden="true">·</span>
                 <span className="text-slate-400">USD · PHP · EUR · GBP</span>
               </div>
 
               <h1
-                className="font-display font-extrabold tracking-tight text-white leading-[1.08]"
-                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)', textWrap: 'balance' }}
+                className="font-display font-extrabold tracking-tight text-white leading-[1.1]"
+                style={{ fontSize: 'clamp(1.85rem, 6.2vw, 3.75rem)', textWrap: 'balance' }}
               >
                 Build Global Wealth in Your Local Currency
               </h1>
 
-              <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl">
+              <p className="text-slate-300 text-sm sm:text-lg leading-relaxed max-w-xl">
                 Access automated investment plans starting from <span className="text-white font-semibold tabular-nums">$50.00</span> and instant capital loans up to <span className="text-white font-semibold tabular-nums">$50,000.00</span> — tailored for the United States, Philippines, Europe, and beyond.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
                 <Link
                   to={user ? '/dashboard' : '/register'}
-                  className="px-7 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl flex items-center gap-2.5 shadow-xl shadow-blue-600/25 transition-all active:scale-[0.98]"
+                  className="px-6 py-3.5 min-h-[48px] bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm sm:text-base rounded-xl flex items-center justify-center gap-2.5 shadow-xl shadow-blue-600/25 transition-all active:scale-[0.98]"
                 >
                   <span>{user ? 'Open Your Dashboard' : 'Create Free Account'}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
                   to="/loan-info"
-                  className="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold rounded-xl transition-all"
+                  className="px-6 py-3.5 min-h-[48px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm sm:text-base rounded-xl flex items-center justify-center transition-all"
                 >
                   Explore Capital Loans
                 </Link>
@@ -241,7 +241,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* 4-Column Proof Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8 sm:mt-10">
           <StatCard label="Total Global Payouts" value="$14.8M+" detail="Verified USD Equivalent" />
           <StatCard label="Payout Success Rate" value="99.9%" detail="Automated Settlement" />
           <StatCard label="Active Investors" value="42,500+" detail="Across 8 Currencies" />
@@ -250,15 +250,15 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Interactive Yield & Multi-Currency Preview */}
-      <section id="calculator" className="max-w-6xl mx-auto px-6 py-12">
-        <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-6">
+      <section id="calculator" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-10 grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+          <div className="lg:col-span-6 space-y-5 sm:space-y-6 min-w-0">
             <div className="space-y-2">
               <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider">Interactive Yield Estimator</p>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl font-display font-bold text-white tracking-tight">
                 Preview Your Returns by Country
               </h2>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Select your region to preview local currency formatting, funding channels, and projected payout returns before creating your account.
               </p>
             </div>
@@ -273,14 +273,14 @@ export const LandingPage: React.FC = () => {
                     type="button"
                     onClick={() => handleCalcCountrySwitch(c.code)}
                     className={cn(
-                      'px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap',
+                      'px-3 py-2.5 min-h-[44px] rounded-xl border text-left text-xs font-semibold transition-all flex items-center gap-2 min-w-0',
                       calcCountry === c.code
                         ? 'bg-blue-600/20 border-blue-500 text-white'
                         : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                     )}
                   >
-                    <span>{c.flag}</span>
-                    <span>{c.currency}</span>
+                    <span className="shrink-0">{c.flag}</span>
+                    <span className="truncate">{c.currency}</span>
                   </button>
                 ))}
               </div>
@@ -288,7 +288,7 @@ export const LandingPage: React.FC = () => {
 
             {/* Amount & Presets */}
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-xs">
+              <div className="flex flex-wrap justify-between items-center gap-1.5 text-xs">
                 <label className="font-medium text-slate-400">Investment Amount ({activeCalcInfo.currency})</label>
                 <span className="text-slate-400">
                   Gateways: <span className="text-slate-200">{activeCalcInfo.payoutChannels.slice(0, 2).join(', ')}</span>
@@ -302,7 +302,7 @@ export const LandingPage: React.FC = () => {
                   type="number"
                   value={calcAmount || ''}
                   onChange={(e) => setCalcAmount(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl py-3.5 pl-12 pr-4 font-mono font-bold text-xl text-white outline-none tabular-nums"
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl py-3.5 pl-12 pr-4 font-mono font-bold text-lg sm:text-xl text-white outline-none tabular-nums"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -311,7 +311,7 @@ export const LandingPage: React.FC = () => {
                     key={val}
                     type="button"
                     onClick={() => setCalcAmount(val)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-300 tabular-nums transition-colors"
+                    className="px-3 py-1.5 min-h-[36px] rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-300 tabular-nums transition-colors"
                   >
                     {formatCurrency(val, calcCountry)}
                   </button>
@@ -320,14 +320,14 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Term Tabs */}
-            <div className="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl w-fit">
+            <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl w-full sm:w-fit">
               {(['8H', '24H', '48H'] as const).map((term) => (
                 <button
                   key={term}
                   type="button"
                   onClick={() => setCalcTerm(term)}
                   className={cn(
-                    'px-4 py-2 rounded-lg text-xs font-semibold transition-all',
+                    'px-2 sm:px-4 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-all text-center whitespace-nowrap',
                     calcTerm === term ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
                   )}
                 >
@@ -338,28 +338,28 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Result Display */}
-          <div className="lg:col-span-6 bg-[#070B14] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">{activeCalcInfo.flag}</span>
-                <div>
-                  <p className="text-sm font-bold text-white">{activeCalcInfo.name} Portfolio</p>
+          <div className="lg:col-span-6 bg-[#070B14] border border-slate-800 rounded-2xl p-4 sm:p-8 space-y-5 sm:space-y-6 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-xl shrink-0">{activeCalcInfo.flag}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{activeCalcInfo.name} Portfolio</p>
                   <p className="text-xs text-slate-400">Currency: {activeCalcInfo.currency}</p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-semibold text-emerald-400">+{Math.round(yieldRate * 100)}% Est. Yield</span>
+              <span className="text-xs font-mono font-semibold text-emerald-400 shrink-0">+{Math.round(yieldRate * 100)}% Est. Yield</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+              <div className="min-w-0">
                 <p className="text-xs text-slate-400 mb-1">Estimated Profit</p>
-                <p className="text-2xl sm:text-3xl font-mono font-bold text-emerald-400 tabular-nums">
+                <p className="text-xl sm:text-3xl font-mono font-bold text-emerald-400 tabular-nums break-words">
                   +{formatCurrency(projectedProfit, calcCountry)}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-slate-400 mb-1">Total Maturity Value</p>
-                <p className="text-2xl sm:text-3xl font-mono font-bold text-white tabular-nums">
+                <p className="text-xl sm:text-3xl font-mono font-bold text-white tabular-nums break-words">
                   {formatCurrency(projectedTotal, calcCountry)}
                 </p>
               </div>
@@ -368,10 +368,10 @@ export const LandingPage: React.FC = () => {
             <div className="pt-2 space-y-3">
               <button
                 onClick={() => navigate(`/register?country=${calcCountry}`)}
-                className="w-full py-3.5 bg-white hover:bg-slate-100 text-slate-950 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                className="w-full py-3.5 min-h-[48px] bg-white hover:bg-slate-100 text-slate-950 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.99] px-4"
               >
-                <span>Start in {activeCalcInfo.shortName} ({activeCalcInfo.currency})</span>
-                <ChevronRight className="w-4 h-4" />
+                <span className="truncate">Start in {activeCalcInfo.shortName} ({activeCalcInfo.currency})</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
               <p className="text-xs text-slate-500 text-center">
                 Instant account setup · Regional deposit & withdrawal methods included
@@ -382,15 +382,15 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Live Multi-Currency Payments (USD, PHP, EUR) */}
-      <section id="live-payouts" className="max-w-6xl mx-auto px-6 py-12">
-        <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 sm:p-10 space-y-8">
+      <section id="live-payouts" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-10 space-y-6 sm:space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                 <span>Live Multi-Country Settlement Feed</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl font-display font-bold text-white tracking-tight">
                 Live Global Payments in USD, PHP & EUR
               </h2>
             </div>
@@ -479,14 +479,14 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Loan Highlight Section */}
-      <section id="capital-loans" className="max-w-6xl mx-auto px-6 py-12">
+      <section id="capital-loans" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="bg-gradient-to-br from-[#0F2454] via-[#0E1B3D] to-[#0A1124] border border-blue-500/25 rounded-2xl overflow-hidden grid lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between gap-8">
-            <div className="space-y-4">
+          <div className="lg:col-span-7 p-5 sm:p-12 flex flex-col justify-between gap-6 sm:gap-8 min-w-0">
+            <div className="space-y-3 sm:space-y-4">
               <span className="text-xs font-semibold text-blue-300 uppercase tracking-wider block">
                 Freedom Capital Program
               </span>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold text-white tracking-tight leading-tight">
+              <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight leading-tight">
                 Start Investing Without Initial Capital
               </h2>
               <p className="text-blue-100/80 text-sm sm:text-base leading-relaxed max-w-xl">
@@ -494,34 +494,34 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 py-5 border-y border-white/10">
-              <div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6 py-4 sm:py-5 border-y border-white/10">
+              <div className="min-w-0">
                 <p className="text-xs text-blue-200/70">Max Allocation</p>
-                <p className="text-lg font-mono font-bold text-white tabular-nums">$50,000.00</p>
+                <p className="text-base sm:text-lg font-mono font-bold text-white tabular-nums">$50,000.00</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-blue-200/70">Approval Speed</p>
-                <p className="text-lg font-bold text-white">Fast Review</p>
+                <p className="text-base sm:text-lg font-bold text-white">Fast Review</p>
               </div>
-              <div>
+              <div className="min-w-0 col-span-2 sm:col-span-1">
                 <p className="text-xs text-blue-200/70">Settlement</p>
-                <p className="text-lg font-bold text-emerald-400">Local Currency</p>
+                <p className="text-base sm:text-lg font-bold text-emerald-400">Local Currency</p>
               </div>
             </div>
 
             <div>
               <Link
                 to="/loan-info"
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-white hover:bg-blue-50 text-slate-950 rounded-xl font-semibold text-sm transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[48px] bg-white hover:bg-blue-50 text-slate-950 rounded-xl font-semibold text-sm transition-all"
               >
-                <Banknote className="w-4 h-4 text-blue-600" />
+                <Banknote className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>Learn How Capital Loans Work</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 shrink-0" />
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[260px]">
+          <div className="lg:col-span-5 relative min-h-[220px] sm:min-h-[260px]">
             <img
               src={capitalVaultImg}
               alt="Private wealth advisory lounge"
@@ -534,9 +534,9 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Global Coverage & About Section */}
-      <section id="global-coverage" className="max-w-6xl mx-auto px-6 py-12">
-        <div className="grid lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 relative min-h-[300px]">
+      <section id="global-coverage" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 relative min-h-[260px] sm:min-h-[300px]">
             <img
               src={deskWorkspaceImg}
               alt="Global wealth management workspace"
@@ -544,19 +544,19 @@ export const LandingPage: React.FC = () => {
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#070B14]/80 via-transparent to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between text-xs text-slate-200 bg-[#070B14]/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-700/60">
+            <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200 bg-[#070B14]/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-700/60">
               <span className="flex items-center gap-2 font-medium">
-                <Globe2 className="w-4 h-4 text-blue-400" />
+                <Globe2 className="w-4 h-4 text-blue-400 shrink-0" />
                 8 Country Currencies Supported
               </span>
               <span className="font-mono text-emerald-400 font-semibold">24/7 Active</span>
             </div>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-6 min-w-0">
             <div className="space-y-3">
               <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider">Tailored Regional Experience</p>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl font-display font-bold text-white tracking-tight">
                 One Platform, Localized for Every Country
               </h2>
               <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
@@ -569,18 +569,18 @@ export const LandingPage: React.FC = () => {
                 <Link
                   key={c.code}
                   to={`/register?country=${c.code}`}
-                  className="p-4 rounded-xl bg-[#0E1525] border border-slate-800 hover:border-blue-500/40 transition-all flex items-center justify-between group"
+                  className="p-3.5 sm:p-4 rounded-xl bg-[#0E1525] border border-slate-800 hover:border-blue-500/40 transition-all flex items-center justify-between gap-2 group min-w-0"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{c.flag}</span>
-                    <div>
-                      <p className="text-sm font-semibold text-white">{c.name}</p>
-                      <p className="text-xs text-slate-400">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-2xl shrink-0">{c.flag}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{c.name}</p>
+                      <p className="text-xs text-slate-400 truncate">
                         {c.currency} ({c.symbol}) · {c.payoutChannels[0]}
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors shrink-0" />
                 </Link>
               ))}
             </div>
@@ -589,19 +589,19 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Member Testimonials */}
-      <section className="max-w-6xl mx-auto px-6 py-12">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider">Verified Member Feedback</p>
-              <h2 className="text-2xl font-display font-bold text-white tracking-tight">Trusted Across Continents</h2>
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">Trusted Across Continents</h2>
             </div>
             <p className="text-xs text-slate-400">Real regional settlement rails in USD, PHP, and EUR</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-3 gap-4 sm:gap-5">
             {TESTIMONIALS.map((item) => (
-              <div key={item.name} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-5">
+              <div key={item.name} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <p className="text-sm text-slate-300 leading-relaxed">“{item.comment}”</p>
                 <div className="pt-4 border-t border-slate-800/80">
                   <p className="text-sm font-bold text-white">{item.name}</p>
@@ -614,9 +614,9 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#05080F] py-10 px-6 mt-8">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="flex items-center gap-3">
+      <footer className="border-t border-slate-800/80 bg-[#05080F] py-8 sm:py-10 px-4 sm:px-6 mt-6 sm:mt-8">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center sm:text-left">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             <span className="font-display font-bold text-white text-sm">Freedom Company</span>
             <span aria-hidden="true">·</span>
             <span>Global Investment & Capital Network</span>
@@ -635,9 +635,9 @@ export const LandingPage: React.FC = () => {
 };
 
 const StatCard = ({ label, value, detail }: { label: string; value: string; detail: string }) => (
-  <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-5 flex flex-col gap-1">
-    <span className="text-xs text-slate-400 font-medium">{label}</span>
-    <span className="text-2xl sm:text-3xl font-mono font-bold text-white tabular-nums tracking-tight">{value}</span>
-    <span className="text-xs text-emerald-400 font-medium">{detail}</span>
+  <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-3.5 sm:p-5 flex flex-col gap-1 min-w-0">
+    <span className="text-[11px] sm:text-xs text-slate-400 font-medium leading-snug">{label}</span>
+    <span className="text-lg sm:text-3xl font-mono font-bold text-white tabular-nums tracking-tight break-words">{value}</span>
+    <span className="text-[11px] sm:text-xs text-emerald-400 font-medium leading-snug">{detail}</span>
   </div>
 );

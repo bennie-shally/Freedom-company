@@ -67,7 +67,7 @@ export const LoanProcessingPage: React.FC = () => {
   const depositAmount = (loan?.amountRequested || 0) * 0.1;
 
   return (
-    <div className="min-h-screen bg-[#070B14] flex flex-col items-center justify-center py-12 px-6">
+    <div className="min-h-screen bg-[#070B14] flex flex-col items-center justify-center py-8 sm:py-12 px-4 sm:px-6 overflow-x-clip">
       {!isCompleted ? (
         <div className="flex flex-col items-center gap-8 w-full max-w-sm">
           <div className="relative w-56 h-56 flex items-center justify-center">
@@ -173,9 +173,9 @@ export const LoanProcessingPage: React.FC = () => {
 };
 
 const DetailRow = ({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) => (
-  <div className="flex items-center justify-between gap-4">
-    <span className="text-slate-400">{label}</span>
-    <span className={cn('font-semibold text-right', highlight ? 'text-blue-400 font-mono tabular-nums' : 'text-white')}>
+  <div className="flex items-start justify-between gap-4">
+    <span className="text-slate-400 shrink-0">{label}</span>
+    <span className={cn('font-semibold text-right min-w-0 break-words', highlight ? 'text-blue-400 font-mono tabular-nums' : 'text-white')}>
       {value}
     </span>
   </div>

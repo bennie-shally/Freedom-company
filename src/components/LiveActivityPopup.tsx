@@ -21,8 +21,8 @@ export const LiveActivityPopup: React.FC = () => {
   if (isAdminPage) return null;
 
   const positionClass = hideNav
-    ? 'left-4 sm:left-6 bottom-5 sm:bottom-6'
-    : 'left-4 sm:left-6 bottom-20 lg:bottom-6';
+    ? 'left-3 right-3 sm:right-auto sm:left-6 bottom-20 sm:bottom-6 sm:w-80'
+    : 'left-3 right-[76px] sm:right-auto sm:left-6 bottom-20 lg:bottom-6 sm:w-80';
 
   return <LivePopupInner positionClass={positionClass} currentActivity={currentActivity} setCurrentActivity={setCurrentActivity} />;
 };
@@ -58,7 +58,7 @@ const LivePopupInner: React.FC<{
   }, [currentActivity, setCurrentActivity]);
 
   return (
-    <div className={`fixed z-50 pointer-events-none ${positionClass} max-w-[90vw] w-80`}>
+    <div className={`fixed z-50 pointer-events-none ${positionClass}`}>
       <AnimatePresence>
         {currentActivity && (
           <motion.div

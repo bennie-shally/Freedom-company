@@ -111,33 +111,33 @@ export const TradingChart: React.FC<{ overrideCountry?: string }> = ({ overrideC
   const maxPrice = useMemo(() => (data.length ? Math.max(...data.map((d) => d.high)) * 1.001 : 100), [data]);
 
   return (
-    <div className="bg-[#0B1120] p-6 md:p-7 rounded-2xl border border-slate-800/80 relative overflow-hidden flex flex-col gap-6 shadow-xl">
-      <div className="flex justify-between items-start gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-blue-500/15 rounded-xl flex items-center justify-center border border-blue-500/25">
+    <div className="bg-[#0B1120] p-4 sm:p-6 md:p-7 rounded-2xl border border-slate-800/80 relative overflow-hidden flex flex-col gap-5 sm:gap-6 shadow-xl">
+      <div className="flex justify-between items-start gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 bg-blue-500/15 rounded-xl flex items-center justify-center border border-blue-500/25 shrink-0">
             <Activity className="w-5 h-5 text-blue-400" />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-white tracking-tight">Live Market Index</h3>
-            <p className="text-xs text-slate-400">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">Live Market Index</h3>
+            <p className="text-xs text-slate-400 truncate">
               {countryInfo.flag} {countryInfo.marketPair}
             </p>
           </div>
         </div>
-        <div className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/25 rounded-lg flex items-center gap-1.5">
+        <div className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/25 rounded-lg flex items-center gap-1.5 shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-xs font-semibold text-emerald-400">Streaming</span>
+          <span className="text-[11px] sm:text-xs font-semibold text-emerald-400">Streaming</span>
         </div>
       </div>
 
       <div className="flex flex-wrap justify-between items-end gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight tabular-nums">
+        <div className="flex flex-col gap-1 min-w-0 max-w-full">
+          <p className="text-2xl sm:text-4xl font-mono font-bold text-white tracking-tight tabular-nums break-words">
             {formatCurrency(currentPrice, countryInfo.code)}
           </p>
-          <div className={`flex items-center gap-2 font-semibold text-sm tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <div className={`flex flex-wrap items-center gap-2 font-semibold text-xs sm:text-sm tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
             <span className="flex items-center">
-              {isPositive ? <ArrowUpRight className="w-4 h-4 mr-0.5" /> : <ArrowDownRight className="w-4 h-4 mr-0.5" />}
+              {isPositive ? <ArrowUpRight className="w-4 h-4 mr-0.5 shrink-0" /> : <ArrowDownRight className="w-4 h-4 mr-0.5 shrink-0" />}
               {changeVal >= 0 ? '+' : ''}
               {formatCurrency(changeVal, countryInfo.code)}
             </span>
@@ -148,7 +148,7 @@ export const TradingChart: React.FC<{ overrideCountry?: string }> = ({ overrideC
           </div>
         </div>
 
-        <div className="flex gap-6 text-xs">
+        <div className="flex flex-wrap gap-4 sm:gap-6 text-xs">
           <div>
             <span className="text-slate-400 block">24h High</span>
             <span className="text-white font-mono font-semibold tabular-nums">{formatCurrency(stats.high, countryInfo.code)}</span>
@@ -220,8 +220,8 @@ export const TradingChart: React.FC<{ overrideCountry?: string }> = ({ overrideC
         </ResponsiveContainer>
       </div>
 
-      <div className="pt-4 border-t border-slate-800/80 flex flex-wrap justify-between items-center gap-4 text-xs text-slate-400">
-        <div className="flex gap-8">
+      <div className="pt-4 border-t border-slate-800/80 flex flex-wrap justify-between items-center gap-3 sm:gap-4 text-xs text-slate-400">
+        <div className="flex flex-wrap gap-5 sm:gap-8">
           <div>
             <span className="block text-slate-500">Session Open</span>
             <span className="text-slate-200 font-mono font-medium tabular-nums">{formatCurrency(stats.open, countryInfo.code)}</span>
@@ -231,7 +231,7 @@ export const TradingChart: React.FC<{ overrideCountry?: string }> = ({ overrideC
             <span className="text-slate-200 font-mono font-medium tabular-nums">{stats.vol}</span>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right">
           <span className="block text-slate-500">Refresh Rate</span>
           <span className="text-emerald-400 font-medium">Real-time · 2.0s</span>
         </div>

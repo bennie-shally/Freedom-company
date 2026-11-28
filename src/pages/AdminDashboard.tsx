@@ -256,7 +256,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-white flex">
+    <div className="min-h-screen bg-[#070B14] text-white flex overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-[#0E1525] border-r border-slate-800/80 p-5 gap-6 sticky top-0 h-screen">
         <Logo />
@@ -301,11 +301,12 @@ export const AdminDashboard: React.FC = () => {
       </aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#0E1525]/95 backdrop-blur-md border-b border-slate-800 z-40 flex items-center justify-between px-4 sm:px-6">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#0E1525]/95 backdrop-blur-md border-b border-slate-800 z-40 flex items-center justify-between px-3.5 sm:px-6 min-w-0">
         <Logo />
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
+          className="min-w-[44px] min-h-[44px] p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center shrink-0"
+          aria-label="Open admin menu"
         >
           <Hamburger className="w-5 h-5" />
         </button>
@@ -326,13 +327,14 @@ export const AdminDashboard: React.FC = () => {
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              className="fixed top-0 left-0 bottom-0 w-72 bg-[#0E1525] border-r border-slate-800 z-[60] p-6 flex flex-col gap-5 shadow-2xl lg:hidden"
+              className="fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-[#0E1525] border-r border-slate-800 z-[60] p-5 sm:p-6 flex flex-col gap-5 shadow-2xl lg:hidden"
             >
               <div className="flex justify-between items-center shrink-0">
                 <Logo />
                 <button
                   onClick={() => setIsSidebarOpen(false)}
-                  className="p-2 rounded-lg bg-slate-900 text-slate-400 hover:text-white"
+                  className="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-slate-900 text-slate-400 hover:text-white flex items-center justify-center"
+                  aria-label="Close menu"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -356,14 +358,14 @@ export const AdminDashboard: React.FC = () => {
                   {notificationPermission !== 'granted' ? (
                     <button
                       onClick={requestPermission}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-xl font-semibold text-xs"
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-xl font-semibold text-xs"
                     >
                       <Bell className="w-4 h-4" /> Enable Notification
                     </button>
                   ) : (
                     <button
                       onClick={showTestNotification}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-semibold text-xs"
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-semibold text-xs"
                     >
                       <Bell className="w-4 h-4" /> Test Ping
                     </button>
@@ -374,7 +376,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="pt-4 border-t border-slate-800 shrink-0">
                 <button
                   onClick={handleExit}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 transition-all font-semibold text-sm w-full"
+                  className="flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 transition-all font-semibold text-sm w-full"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Secure Exit</span>
@@ -386,7 +388,7 @@ export const AdminDashboard: React.FC = () => {
       </AnimatePresence>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 lg:p-10 pt-24 lg:pt-10 overflow-y-auto max-w-7xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-3.5 sm:p-8 lg:p-10 pt-20 sm:pt-24 lg:pt-10 overflow-y-auto overflow-x-hidden max-w-7xl mx-auto w-full">
         {activeTab === 'overview' && <AdminOverview />}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'plans' && <AdminPlans />}
@@ -485,13 +487,13 @@ const AdminOverview = () => {
   }, []);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="space-y-1">
-        <h2 className="text-3xl font-display font-bold tracking-tight text-white">System Overview</h2>
+    <div className="flex flex-col gap-6 sm:gap-8 min-w-0">
+      <div className="space-y-1 min-w-0">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-white break-words">System Overview</h2>
         <p className="text-slate-400 text-sm">Real-time multi-country operations across all regional desks.</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <StatsCard label="Registered Accounts" value={stats.users.toString()} icon={<Users className="w-5 h-5" />} color="text-blue-400" />
         <StatsCard label="Pending Deposits" value={stats.pendingDep.toString()} icon={<ArrowDownLeft className="w-5 h-5" />} color="text-emerald-400" />
         <StatsCard label="Pending Withdrawals" value={stats.pendingWit.toString()} icon={<ArrowUpRight className="w-5 h-5" />} color="text-amber-400" />
@@ -499,26 +501,26 @@ const AdminOverview = () => {
       </div>
 
       {/* Regional Distribution */}
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Globe className="w-5 h-5 text-blue-400" />
-            <h3 className="text-base font-display font-bold text-white">Regional Account Breakdown</h3>
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Globe className="w-5 h-5 text-blue-400 shrink-0" />
+            <h3 className="text-base font-display font-bold text-white break-words">Regional Account Breakdown</h3>
           </div>
-          <span className="text-xs text-slate-400">{COUNTRY_LIST.length} Supported Regions</span>
+          <span className="text-xs text-slate-400 shrink-0">{COUNTRY_LIST.length} Supported Regions</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {COUNTRY_LIST.map((c) => (
-            <div key={c.code} className="bg-[#070B14] border border-slate-800 rounded-xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">{c.flag}</span>
-                <div>
-                  <p className="text-xs font-semibold text-white">{c.shortName}</p>
+            <div key={c.code} className="bg-[#070B14] border border-slate-800 rounded-xl p-3.5 sm:p-4 flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span className="text-xl shrink-0">{c.flag}</span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white truncate">{c.shortName}</p>
                   <p className="text-[11px] font-mono text-slate-400">{c.currency}</p>
                 </div>
               </div>
-              <span className="text-lg font-mono font-bold text-blue-400 tabular-nums">
+              <span className="text-lg font-mono font-bold text-blue-400 tabular-nums shrink-0">
                 {countryCounts[c.code] || 0}
               </span>
             </div>
@@ -526,12 +528,12 @@ const AdminOverview = () => {
         </div>
       </div>
 
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-8 flex flex-col sm:flex-row items-center gap-6">
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-5 sm:p-8 flex flex-col sm:flex-row items-center gap-5 sm:gap-6 min-w-0">
         <div className="w-16 h-16 rounded-2xl bg-blue-600/15 flex items-center justify-center text-blue-400 border border-blue-500/20 shrink-0">
           <AdminShield className="w-8 h-8" />
         </div>
-        <div className="space-y-1 text-center sm:text-left">
-          <h3 className="text-xl font-display font-bold text-white">Multi-Currency Operations Active</h3>
+        <div className="space-y-1 text-center sm:text-left min-w-0">
+          <h3 className="text-lg sm:text-xl font-display font-bold text-white break-words">Multi-Currency Operations Active</h3>
           <p className="text-slate-400 text-sm leading-relaxed">
             Use the <span className="text-white font-medium">Invest Plans</span> and <span className="text-white font-medium">Region & Settings</span> tabs to manage country-specific plans, deposit payment methods, withdrawal limits, and loan ranges.
           </p>
@@ -552,13 +554,13 @@ const StatsCard = ({
   icon: React.ReactNode;
   color: string;
 }) => (
-  <div className="bg-[#0E1525] border border-slate-800 p-6 rounded-2xl flex flex-col gap-4">
-    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900 border border-slate-800', color)}>
+  <div className="bg-[#0E1525] border border-slate-800 p-5 sm:p-6 rounded-2xl flex flex-col gap-4 min-w-0">
+    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900 border border-slate-800 shrink-0', color)}>
       {icon}
     </div>
-    <div className="flex flex-col">
-      <span className="text-xs font-medium text-slate-400 mb-1">{label}</span>
-      <span className="text-3xl font-mono font-bold tracking-tight text-white tabular-nums">{value}</span>
+    <div className="flex flex-col min-w-0">
+      <span className="text-xs font-medium text-slate-400 mb-1 break-words">{label}</span>
+      <span className="text-2xl sm:text-3xl font-mono font-bold tracking-tight text-white tabular-nums break-words">{value}</span>
     </div>
   </div>
 );
@@ -744,15 +746,15 @@ const AdminPlans = () => {
       : `${COUNTRIES[formData.country].currency} (${COUNTRIES[formData.country].symbol})`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-display font-bold text-white">Investment Plans</h2>
+        <div className="min-w-0">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Investment Plans</h2>
           <p className="text-sm text-slate-400">Create and manage investment tiers per country or globally.</p>
         </div>
         <button
           onClick={openNewPlanModal}
-          className="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-blue-600/20"
+          className="px-5 py-3 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-blue-600/20 shrink-0"
         >
           <Plus className="w-4 h-4" /> Add New Plan
         </button>
@@ -763,7 +765,7 @@ const AdminPlans = () => {
         <button
           onClick={() => setCountryFilter('ALL_TABS')}
           className={cn(
-            'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
+            'px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all',
             countryFilter === 'ALL_TABS'
               ? 'bg-blue-600 border-blue-500 text-white'
               : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
@@ -774,7 +776,7 @@ const AdminPlans = () => {
         <button
           onClick={() => setCountryFilter('ALL')}
           className={cn(
-            'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
+            'px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all',
             countryFilter === 'ALL'
               ? 'bg-blue-600 border-blue-500 text-white'
               : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
@@ -789,7 +791,7 @@ const AdminPlans = () => {
               key={c.code}
               onClick={() => setCountryFilter(c.code)}
               className={cn(
-                'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5',
+                'px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5',
                 countryFilter === c.code
                   ? 'bg-blue-600 border-blue-500 text-white'
                   : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
@@ -813,14 +815,14 @@ const AdminPlans = () => {
           )}
         >
           {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          <span>{feedback.msg}</span>
+          <span className="break-words">{feedback.msg}</span>
         </div>
       )}
 
       {/* Plans Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {filteredPlans.length === 0 ? (
-          <div className="col-span-full py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-4 px-6">
+          <div className="col-span-full py-14 sm:py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-4 px-5 sm:px-6">
             <ReceiptText className="w-10 h-10 text-slate-500" />
             <div className="space-y-1">
               <span className="font-bold text-sm text-white block">No Plans Found in This Region</span>
@@ -832,9 +834,9 @@ const AdminPlans = () => {
               <button
                 onClick={() => seedStarterPlans(countryFilter)}
                 disabled={seedingCountry}
-                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 transition-all disabled:opacity-50"
+                className="px-5 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 transition-all disabled:opacity-50"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 {seedingCountry
                   ? 'Creating Starter Plans...'
                   : `Add Starter Plans for ${COUNTRIES[countryFilter].shortName} (${COUNTRIES[countryFilter].currency})`}
@@ -850,15 +852,15 @@ const AdminPlans = () => {
             return (
               <div
                 key={p.id}
-                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5 hover:border-blue-500/40 transition-all"
+                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col gap-5 hover:border-blue-500/40 transition-all min-w-0"
               >
-                <div className="flex justify-between items-start gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-medium text-blue-400 mb-1">
+                <div className="flex justify-between items-start gap-3 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-blue-400 mb-1">
                       <span>{isUniversal ? '🌐' : planCountry.flag}</span>
-                      <span>{isUniversal ? 'All Regions' : `${planCountry.shortName} · ${planCountry.currency}`}</span>
+                      <span className="truncate">{isUniversal ? 'All Regions' : `${planCountry.shortName} · ${planCountry.currency}`}</span>
                     </div>
-                    <h4 className="text-lg font-display font-bold text-white">{p.name}</h4>
+                    <h4 className="text-lg font-display font-bold text-white break-words">{p.name}</h4>
                   </div>
 
                   <div className="flex gap-1.5 shrink-0">
@@ -877,14 +879,14 @@ const AdminPlans = () => {
                         });
                         setIsAdding(true);
                       }}
-                      className="p-2 bg-slate-900 border border-slate-800 hover:border-blue-500 text-slate-300 hover:text-white rounded-lg transition-all"
+                      className="min-w-[40px] min-h-[40px] p-2 bg-slate-900 border border-slate-800 hover:border-blue-500 text-slate-300 hover:text-white rounded-lg transition-all flex items-center justify-center"
                       title="Edit Plan"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setDeleteTarget(p)}
-                      className="p-2 bg-slate-900 border border-slate-800 hover:border-rose-500 text-slate-400 hover:text-rose-400 rounded-lg transition-all"
+                      className="min-w-[40px] min-h-[40px] p-2 bg-slate-900 border border-slate-800 hover:border-rose-500 text-slate-400 hover:text-rose-400 rounded-lg transition-all flex items-center justify-center"
                       title="Delete Plan"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -892,22 +894,22 @@ const AdminPlans = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-800">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-3 border-t border-slate-800">
+                  <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block">Min – Max Range</span>
-                    <span className="font-mono text-xs font-semibold text-white tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-white tabular-nums block break-words">
                       {formatCurrency(p.minAmount, currencyRef)} – {formatCurrency(p.maxAmount, currencyRef)}
                     </span>
                   </div>
-                  <div className="text-right">
+                  <div className="text-left sm:text-right min-w-0">
                     <span className="text-[11px] text-slate-400 block">Duration</span>
                     <span className="font-mono text-xs font-semibold text-slate-200 tabular-nums">
                       {p.durationHours || p.durationDays * 24} Hours
                     </span>
                   </div>
-                  <div className="col-span-2 bg-[#070B14] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                  <div className="sm:col-span-2 bg-[#070B14] border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 min-w-0">
                     <span className="text-xs text-slate-400">Profit at Minimum</span>
-                    <span className="font-mono font-bold text-base text-emerald-400 tabular-nums">
+                    <span className="font-mono font-bold text-base text-emerald-400 tabular-nums break-words">
                       +{formatCurrency(p.profitAmount || 0, currencyRef)}
                     </span>
                   </div>
@@ -921,15 +923,15 @@ const AdminPlans = () => {
       {/* Add / Edit Plan Modal */}
       <AnimatePresence>
         {isAdding && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-3.5 sm:p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-[#0E1525] border border-slate-800 w-full max-w-xl rounded-2xl p-6 sm:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-xl rounded-2xl p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-2xl max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center">
-                <h3 className="text-xl font-display font-bold text-white">
+              <div className="flex justify-between items-center gap-3">
+                <h3 className="text-lg sm:text-xl font-display font-bold text-white break-words">
                   {editingPlan ? 'Edit Investment Plan' : 'Create Investment Plan'}
                 </h3>
                 <button
@@ -937,7 +939,8 @@ const AdminPlans = () => {
                     setIsAdding(false);
                     setEditingPlan(null);
                   }}
-                  className="p-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-400 hover:text-white"
+                  className="min-w-[40px] min-h-[40px] p-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-400 hover:text-white flex items-center justify-center shrink-0"
+                  aria-label="Close modal"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -949,7 +952,7 @@ const AdminPlans = () => {
                   <select
                     value={formData.country}
                     onChange={(e) => setFormData({ ...formData, country: e.target.value as CountryCode | 'ALL' })}
-                    className="bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none"
+                    className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none"
                   >
                     {COUNTRY_LIST.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -967,7 +970,7 @@ const AdminPlans = () => {
                   onChange={(v) => setFormData({ ...formData, name: v })}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <SettingsInput
                     label={`Min Amount (${activeFormCurrencyLabel})`}
                     type="number"
@@ -982,7 +985,7 @@ const AdminPlans = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1">
                     <SettingsInput
                       label={`Profit at Min (${activeFormCurrencyLabel})`}
@@ -1003,7 +1006,7 @@ const AdminPlans = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl mt-2 active:scale-[0.99] transition-all disabled:opacity-50"
+                  className="w-full min-h-[48px] py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl mt-2 active:scale-[0.99] transition-all disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingPlan ? 'Update Plan' : 'Create Plan'}
                 </button>
@@ -1097,13 +1100,13 @@ const AdminUsers = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-display font-bold text-white">Manage Users</h2>
+        <div className="min-w-0">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Manage Users</h2>
           <p className="text-sm text-slate-400">Balances reflect each account&apos;s registered regional currency.</p>
         </div>
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-72 shrink-0">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -1115,7 +1118,68 @@ const AdminUsers = () => {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile User Cards */}
+      <div className="grid gap-3 md:hidden">
+        {filtered.map((u) => {
+          const info = getCountryInfo(u.currency || u.country || 'PH');
+          return (
+            <div key={u.id} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 flex flex-col gap-3.5 min-w-0">
+              <div className="flex items-start justify-between gap-3 min-w-0">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-sm text-white break-words">{u.username}</span>
+                    <span
+                      className={cn(
+                        'text-[10px] font-semibold px-2 py-0.5 rounded-md',
+                        u.role === 'admin' ? 'bg-rose-500/15 text-rose-400' : 'bg-slate-800 text-slate-300'
+                      )}
+                    >
+                      {u.role}
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-400 font-mono block break-all mt-0.5">{u.email}</span>
+                  <span className="text-[11px] text-blue-400 font-mono block mt-0.5">Code: {u.referralCode}</span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-mono text-sm text-emerald-400 font-bold tabular-nums block">
+                    {formatCurrency(u.balance || 0, info.code)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {info.flag} {info.currency}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-800">
+                <span className="text-xs text-slate-400 truncate">Ref: {u.referredBy || 'Direct'}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => {
+                      setAdjustModal({ user: u, mode: 'credit' });
+                      setAdjustAmount(String(info.defaultMinDeposit));
+                    }}
+                    className="px-3 py-2 min-h-[40px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 rounded-lg text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Credit
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAdjustModal({ user: u, mode: 'debit' });
+                      setAdjustAmount(String(info.defaultMinDeposit));
+                    }}
+                    className="px-3 py-2 min-h-[40px] bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 rounded-lg text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Minus className="w-3.5 h-3.5" /> Debit
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop User Table */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-separate border-spacing-y-2.5">
           <thead>
             <tr className="text-xs font-medium text-slate-400">
@@ -1284,9 +1348,9 @@ const AdminDeposits = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-3xl font-display font-bold text-white">Deposits Approval</h2>
+    <div className="flex flex-col gap-6 min-w-0">
+      <div className="min-w-0">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Deposits Approval</h2>
         <p className="text-sm text-slate-400">Verify uploaded payment proofs across all country gateways.</p>
       </div>
 
@@ -1294,26 +1358,26 @@ const AdminDeposits = () => {
         {deposits.map((d) => {
           const info = getCountryInfo(d.currency || d.country || 'PH');
           return (
-            <div key={d.id} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5">
-              <div className="flex justify-between items-start gap-4">
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2 text-xs text-blue-400 font-medium mb-1">
+            <div key={d.id} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 min-w-0">
+              <div className="flex flex-wrap sm:flex-nowrap justify-between items-start gap-3 sm:gap-4 min-w-0">
+                <div className="flex flex-col min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-blue-400 font-medium mb-1">
                     <span>{info.flag}</span>
                     <span>{info.currency}</span>
                     {d.paymentMethod && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{d.paymentMethod}</span>
+                        <span className="truncate">{d.paymentMethod}</span>
                       </>
                     )}
                   </div>
-                  <span className="font-bold text-lg text-white">{d.username}</span>
-                  <span className="text-xs text-slate-400 mt-0.5">
+                  <span className="font-bold text-base sm:text-lg text-white break-words">{d.username}</span>
+                  <span className="text-xs text-slate-400 mt-0.5 break-words">
                     {d.createdAt ? format(d.createdAt.toDate?.() || new Date(d.createdAt), 'PPP pp') : 'Pending'}
                   </span>
                 </div>
-                <div className="text-right flex flex-col items-end">
-                  <span className="text-2xl font-mono font-bold text-emerald-400 tabular-nums">
+                <div className="text-left sm:text-right flex flex-col items-start sm:items-end shrink-0 max-w-full">
+                  <span className="text-xl sm:text-2xl font-mono font-bold text-emerald-400 tabular-nums break-words">
                     {formatCurrency(d.amount, info.code)}
                   </span>
                   <span
@@ -1331,7 +1395,7 @@ const AdminDeposits = () => {
                 </div>
               </div>
 
-              <div className="h-48 bg-[#070B14] border border-slate-800 rounded-xl overflow-hidden relative group">
+              <div className="h-44 sm:h-48 bg-[#070B14] border border-slate-800 rounded-xl overflow-hidden relative group">
                 <img
                   src={d.proofUrl}
                   className="w-full h-full object-cover transition-transform group-hover:scale-105"
@@ -1339,23 +1403,23 @@ const AdminDeposits = () => {
                 />
                 <button
                   onClick={() => setPreviewUrl(d.proofUrl)}
-                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition-opacity text-xs font-semibold text-white"
+                  className="absolute inset-0 bg-black/45 sm:bg-black/60 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 flex items-center justify-center gap-2 transition-opacity text-xs font-semibold text-white"
                 >
                   <Eye className="w-5 h-5" /> View Receipt
                 </button>
               </div>
 
               {d.status === 'pending' && (
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
                   <button
                     onClick={() => handleAction(d, 'approved')}
-                    className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all"
+                    className="flex-1 min-h-[44px] py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all"
                   >
                     Approve Deposit
                   </button>
                   <button
                     onClick={() => handleAction(d, 'rejected')}
-                    className="flex-1 py-3 bg-slate-900 border border-slate-700 hover:border-rose-500 text-rose-400 font-semibold text-sm rounded-xl transition-all"
+                    className="flex-1 min-h-[44px] py-3 bg-slate-900 border border-slate-700 hover:border-rose-500 text-rose-400 font-semibold text-sm rounded-xl transition-all"
                   >
                     Reject
                   </button>
@@ -1420,9 +1484,9 @@ const AdminWithdrawals = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-3xl font-display font-bold text-white">Withdrawals Approval</h2>
+    <div className="flex flex-col gap-6 min-w-0">
+      <div className="min-w-0">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Withdrawals Approval</h2>
         <p className="text-sm text-slate-400">Process user payouts in their local country currency.</p>
       </div>
 
@@ -1432,44 +1496,44 @@ const AdminWithdrawals = () => {
           return (
             <div
               key={w.id}
-              className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+              className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 min-w-0"
             >
-              <div className="flex flex-col gap-1 md:border-r md:border-slate-800 md:pr-6">
+              <div className="flex flex-col gap-1 md:border-r md:border-slate-800 md:pr-6 min-w-0">
                 <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
                   <span>{info.flag}</span>
                   <span>{info.currency}</span>
                 </div>
-                <span className="font-bold text-white">{w.username}</span>
+                <span className="font-bold text-white break-words">{w.username}</span>
                 <span className="text-xs text-slate-400 break-all max-w-md">{w.bankDetails}</span>
               </div>
 
-              <div className="flex items-center gap-6">
-                <div>
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
+                <div className="min-w-0">
                   <span className="text-[11px] text-slate-400 block">Gross</span>
-                  <span className="font-mono text-sm line-through text-slate-500 tabular-nums">
+                  <span className="font-mono text-sm line-through text-slate-500 tabular-nums break-words">
                     {formatCurrency(w.amount, info.code)}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[11px] text-emerald-400 block">Net Payout</span>
-                  <span className="font-mono text-xl font-bold text-white tabular-nums">
+                  <span className="font-mono text-lg sm:text-xl font-bold text-white tabular-nums break-words">
                     {formatCurrency(w.netAmount, info.code)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {w.status === 'pending' ? (
                   <>
                     <button
                       onClick={() => handleAction(w, 'approved')}
-                      className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-xs transition-all"
+                      className="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-xs transition-all"
                     >
                       Complete Transfer
                     </button>
                     <button
                       onClick={() => handleAction(w, 'rejected')}
-                      className="px-4 py-2.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 rounded-xl font-semibold text-xs transition-all"
+                      className="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 rounded-xl font-semibold text-xs transition-all"
                     >
                       Reject
                     </button>
@@ -1628,10 +1692,10 @@ const AdminSettings = () => {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 sm:gap-8 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-display font-bold text-white">Region & Payment Settings</h2>
+        <div className="min-w-0">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Region & Payment Settings</h2>
           <p className="text-sm text-slate-400">
             Configure local deposit channels, fees, limits, and bonuses independently for each country.
           </p>
@@ -1639,7 +1703,7 @@ const AdminSettings = () => {
         <button
           onClick={saveSettings}
           disabled={loading}
-          className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl flex items-center gap-2 shadow-lg shadow-blue-600/20 self-start sm:self-auto disabled:opacity-50"
+          className="px-6 py-3 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl flex items-center gap-2 shadow-lg shadow-blue-600/20 self-start sm:self-auto disabled:opacity-50 shrink-0"
         >
           <Save className="w-4 h-4" /> {loading ? 'Saving...' : 'Save All Changes'}
         </button>
@@ -1659,12 +1723,12 @@ const AdminSettings = () => {
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0" />
           )}
-          <span>{saveFeedback.msg}</span>
+          <span className="break-words">{saveFeedback.msg}</span>
         </div>
       )}
 
       {/* Country Selector Tabs */}
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
         <span className="text-xs font-medium text-slate-400 block">Select Country Configuration</span>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           {COUNTRY_LIST.map((c) => (
@@ -1673,13 +1737,13 @@ const AdminSettings = () => {
               type="button"
               onClick={() => setSelectedCountry(c.code)}
               className={cn(
-                'p-3 rounded-xl border text-left transition-all flex flex-col gap-1',
+                'p-3 rounded-xl border text-left transition-all flex flex-col gap-1 min-w-0',
                 selectedCountry === c.code
                   ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20'
                   : 'bg-[#070B14] border-slate-800 text-slate-400 hover:text-white'
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-1">
                 <span className="text-lg">{c.flag}</span>
                 <span className="text-[11px] font-mono font-bold">{c.currency}</span>
               </div>
@@ -1690,12 +1754,12 @@ const AdminSettings = () => {
       </div>
 
       {/* Selected Country Payment Methods */}
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">{currentCountryInfo.flag}</span>
-            <div>
-              <h3 className="text-lg font-display font-bold text-white">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-2xl shrink-0">{currentCountryInfo.flag}</span>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-display font-bold text-white break-words">
                 {currentCountryInfo.name} Payment Methods ({currentCountryInfo.currency})
               </h3>
               <p className="text-xs text-slate-400">
@@ -1706,7 +1770,7 @@ const AdminSettings = () => {
           <button
             type="button"
             onClick={openAddMethod}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center gap-2 self-start sm:self-auto"
+            className="px-4 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center gap-2 self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4" /> Add Payment Method
           </button>
@@ -1717,28 +1781,28 @@ const AdminSettings = () => {
             <div
               key={method.id}
               className={cn(
-                'p-5 rounded-xl border flex flex-col gap-3 transition-all',
+                'p-4 sm:p-5 rounded-xl border flex flex-col gap-3 transition-all min-w-0',
                 method.isActive
                   ? 'bg-[#070B14] border-slate-800'
                   : 'bg-[#070B14]/50 border-slate-800/50 opacity-60'
               )}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
                     <CreditCard className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-white">{method.name}</h4>
-                    {method.bankOrNetwork && <p className="text-xs text-blue-400">{method.bankOrNetwork}</p>}
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-sm text-white break-words">{method.name}</h4>
+                    {method.bankOrNetwork && <p className="text-xs text-blue-400 break-words">{method.bankOrNetwork}</p>}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => toggleMethodActive(method.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold',
+                      'px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-semibold',
                       method.isActive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'
                     )}
                   >
@@ -1747,7 +1811,7 @@ const AdminSettings = () => {
                   <button
                     type="button"
                     onClick={() => openEditMethod(method)}
-                    className="p-1.5 bg-slate-900 border border-slate-800 text-slate-300 hover:text-white rounded-lg"
+                    className="min-w-[34px] min-h-[34px] p-1.5 bg-slate-900 border border-slate-800 text-slate-300 hover:text-white rounded-lg flex items-center justify-center"
                     title="Edit method"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -1755,7 +1819,7 @@ const AdminSettings = () => {
                   <button
                     type="button"
                     onClick={() => deleteMethod(method.id)}
-                    className="p-1.5 bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 rounded-lg"
+                    className="min-w-[34px] min-h-[34px] p-1.5 bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 rounded-lg flex items-center justify-center"
                     title="Delete method"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1763,18 +1827,18 @@ const AdminSettings = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs bg-[#0E1525] p-3 rounded-lg border border-slate-800/80">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#0E1525] p-3 rounded-lg border border-slate-800/80 min-w-0">
+                <div className="min-w-0">
                   <span className="text-[10px] text-slate-400 block">Account Holder</span>
-                  <span className="font-semibold text-white">{method.accountName}</span>
+                  <span className="font-semibold text-white break-words block">{method.accountName}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] text-slate-400 block">Account / Wallet</span>
-                  <span className="font-mono text-white break-all">{method.accountNumber}</span>
+                  <span className="font-mono text-white break-all block">{method.accountNumber}</span>
                 </div>
               </div>
 
-              {method.instructions && <p className="text-xs text-slate-400">{method.instructions}</p>}
+              {method.instructions && <p className="text-xs text-slate-400 break-words">{method.instructions}</p>}
             </div>
           ))}
         </div>
@@ -1783,7 +1847,7 @@ const AdminSettings = () => {
       {/* Limits & Bonuses + Global Support */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <SettingsBox title={`${currentCountryInfo.flag} ${currentCountryInfo.shortName} Limits & Fees (${currentCountryInfo.currency})`}>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SettingsInput
               label={`Min Deposit (${currentCountryInfo.symbol})`}
               type="number"
@@ -1797,7 +1861,7 @@ const AdminSettings = () => {
               onChange={(v) => updateSelectedCountryConfig({ withdrawalFeePercent: Number(v) })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SettingsInput
               label={`Min Withdraw (${currentCountryInfo.symbol})`}
               type="number"
@@ -1811,7 +1875,7 @@ const AdminSettings = () => {
               onChange={(v) => updateSelectedCountryConfig({ maxWithdrawal: Number(v) })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SettingsInput
               label={`Min Loan (${currentCountryInfo.symbol})`}
               type="number"
@@ -1861,20 +1925,21 @@ const AdminSettings = () => {
       {/* Add / Edit Payment Method Modal */}
       <AnimatePresence>
         {methodModalOpen && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-3.5 sm:p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-[#0E1525] border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-2xl"
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center">
-                <h3 className="text-lg font-display font-bold text-white">
+              <div className="flex justify-between items-center gap-3">
+                <h3 className="text-lg font-display font-bold text-white break-words">
                   {editingMethod ? 'Edit Payment Method' : `Add ${currentCountryInfo.shortName} Payment Method`}
                 </h3>
                 <button
                   onClick={() => setMethodModalOpen(false)}
-                  className="p-2 bg-slate-900 rounded-lg text-slate-400 hover:text-white"
+                  className="min-w-[40px] min-h-[40px] p-2 bg-slate-900 rounded-lg text-slate-400 hover:text-white flex items-center justify-center shrink-0"
+                  aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1924,7 +1989,7 @@ const AdminSettings = () => {
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl"
+                  className="w-full min-h-[48px] py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl"
                 >
                   {editingMethod ? 'Update Method' : 'Add Method'}
                 </button>
@@ -1938,8 +2003,8 @@ const AdminSettings = () => {
 };
 
 const SettingsBox = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5">
-    <h4 className="text-sm font-display font-bold text-white border-b border-slate-800 pb-3">{title}</h4>
+  <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col gap-5 min-w-0">
+    <h4 className="text-sm font-display font-bold text-white border-b border-slate-800 pb-3 break-words">{title}</h4>
     {children}
   </div>
 );
@@ -1957,14 +2022,14 @@ const SettingsInput = ({
   type?: string;
   placeholder?: string;
 }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-xs font-medium text-slate-400">{label}</label>
+  <div className="flex flex-col gap-1.5 min-w-0">
+    <label className="text-xs font-medium text-slate-400 break-words">{label}</label>
     <input
       type={type}
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none transition-colors tabular-nums"
+      className="w-full min-w-0 bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none transition-colors tabular-nums"
     />
   </div>
 );
@@ -2021,22 +2086,22 @@ const AdminChats = () => {
   };
 
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-6">
-      <div className="w-full lg:w-80 flex flex-col gap-4">
-        <h2 className="text-3xl font-display font-bold text-white">Support Inbox</h2>
-        <div className="flex flex-col gap-2 overflow-y-auto pr-1">
+    <div className="h-full flex flex-col lg:flex-row gap-5 sm:gap-6 min-w-0">
+      <div className="w-full lg:w-80 flex flex-col gap-4 min-w-0">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Support Inbox</h2>
+        <div className="flex flex-col gap-2 overflow-y-auto pr-1 max-h-64 lg:max-h-none">
           {chats.map((c) => (
             <button
               key={c.id}
               onClick={() => setSelectedChatId(c.id)}
               className={cn(
-                'p-4 rounded-xl border text-left transition-all',
+                'p-3.5 sm:p-4 rounded-xl border text-left transition-all min-w-0',
                 selectedChatId === c.id
                   ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-600/20'
                   : 'bg-[#0E1525] border-slate-800 hover:border-slate-700 text-slate-200'
               )}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div
                   className={cn(
                     'w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0',
@@ -2045,7 +2110,7 @@ const AdminChats = () => {
                 >
                   {(c.username || c.id)[0].toUpperCase()}
                 </div>
-                <div className="flex flex-col overflow-hidden">
+                <div className="flex flex-col overflow-hidden min-w-0 flex-1">
                   <span className="font-semibold text-sm truncate">{c.username || c.id}</span>
                   <span className="text-xs opacity-75 truncate">{c.lastMessage || 'Active Chat'}</span>
                 </div>
@@ -2055,19 +2120,19 @@ const AdminChats = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-[#0E1525] border border-slate-800 rounded-2xl flex flex-col overflow-hidden min-h-[540px]">
+      <div className="flex-1 bg-[#0E1525] border border-slate-800 rounded-2xl flex flex-col overflow-hidden min-h-[420px] sm:min-h-[540px] min-w-0">
         {selectedChatId ? (
           <>
-            <div className="p-5 border-b border-slate-800 flex justify-between items-center">
-              <span className="font-semibold text-xs text-slate-400">Conversation: {selectedChatId}</span>
-              <span className="text-xs font-medium text-emerald-400">Connected</span>
+            <div className="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2 min-w-0">
+              <span className="font-semibold text-xs text-slate-400 break-all">Conversation: {selectedChatId}</span>
+              <span className="text-xs font-medium text-emerald-400 shrink-0">Connected</span>
             </div>
-            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
               {messages.map((m, i) => (
-                <div key={i} className={cn('flex flex-col', m.isAdmin ? 'items-end' : 'items-start')}>
+                <div key={i} className={cn('flex flex-col min-w-0', m.isAdmin ? 'items-end' : 'items-start')}>
                   <div
                     className={cn(
-                      'max-w-[80%] px-4 py-3 rounded-2xl text-sm',
+                      'max-w-[85%] sm:max-w-[80%] px-4 py-3 rounded-2xl text-sm break-words',
                       m.isAdmin
                         ? 'bg-blue-600 text-white rounded-tr-sm'
                         : 'bg-[#070B14] text-slate-100 rounded-tl-sm border border-slate-800'
@@ -2078,20 +2143,20 @@ const AdminChats = () => {
                 </div>
               ))}
             </div>
-            <form onSubmit={handleReply} className="p-4 bg-[#070B14] border-t border-slate-800 flex gap-3">
+            <form onSubmit={handleReply} className="p-3 sm:p-4 bg-[#070B14] border-t border-slate-800 flex gap-2.5 sm:gap-3 min-w-0">
               <input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                className="flex-1 bg-[#0E1525] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none"
+                className="flex-1 min-w-0 bg-[#0E1525] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none"
                 placeholder="Write a reply..."
               />
-              <button className="px-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition-all">
+              <button className="px-5 sm:px-6 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition-all shrink-0">
                 Send
               </button>
             </form>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 p-12 text-slate-500">
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 p-8 sm:p-12 text-slate-500">
             <MessageSquare className="w-14 h-14 opacity-50" />
             <p className="text-sm font-medium">Select a user conversation to reply</p>
           </div>
@@ -2136,19 +2201,19 @@ const AdminLoans = () => {
   const filteredLoans = loans.filter((l) => filter === 'all' || l.status === filter);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 min-w-0">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h2 className="text-3xl font-display font-bold text-white">Loan Applications</h2>
+        <div className="min-w-0">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">Loan Applications</h2>
           <p className="text-sm text-slate-400">Underwrite regional credit requests across all currencies.</p>
         </div>
-        <div className="flex bg-[#0E1525] p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <div className="flex bg-[#0E1525] p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full no-scrollbar">
           {['all', 'processing', 'pending', 'approved', 'rejected'].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               className={cn(
-                'px-3.5 py-2 rounded-lg text-xs font-semibold capitalize transition-all whitespace-nowrap',
+                'px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold capitalize transition-all whitespace-nowrap shrink-0',
                 filter === f ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
               )}
             >
@@ -2160,7 +2225,7 @@ const AdminLoans = () => {
 
       <div className="grid grid-cols-1 gap-4">
         {filteredLoans.length === 0 ? (
-          <div className="py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-3">
+          <div className="py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-3 px-4">
             <Wallet className="w-10 h-10 text-slate-500" />
             <span className="font-semibold text-sm text-slate-400">No applications in this status</span>
           </div>
@@ -2170,47 +2235,47 @@ const AdminLoans = () => {
             return (
               <div
                 key={l.id}
-                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 min-w-0"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
                   <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0">
                     <UserIcon className="w-6 h-6" />
                   </div>
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
                       <span>{info.flag}</span>
                       <span>{info.currency}</span>
                     </div>
-                    <h4 className="text-lg font-display font-bold text-white">{l.fullName}</h4>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span>{l.phoneNumber}</span>
+                    <h4 className="text-base sm:text-lg font-display font-bold text-white break-words">{l.fullName}</h4>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+                      <span className="break-all">{l.phoneNumber}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="text-slate-200 font-medium">{l.bankName}</span>
+                      <span className="text-slate-200 font-medium break-words">{l.bankName}</span>
                     </div>
-                    <span className="text-[11px] text-slate-500 font-mono">REF: {l.id}</span>
+                    <span className="text-[11px] text-slate-500 font-mono break-all">REF: {l.id}</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-5 flex-1 lg:max-w-2xl border-t lg:border-t-0 lg:border-l border-slate-800 pt-4 lg:pt-0 lg:pl-6">
-                  <div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-5 flex-1 lg:max-w-2xl border-t lg:border-t-0 lg:border-l border-slate-800 pt-4 lg:pt-0 lg:pl-6 min-w-0">
+                  <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block">Requested</span>
-                    <span className="text-base font-mono font-bold text-white tabular-nums">
+                    <span className="text-sm sm:text-base font-mono font-bold text-white tabular-nums break-words">
                       {formatCurrency(l.amountRequested, info.code)}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block">Monthly Income</span>
-                    <span className="text-base font-mono font-semibold text-slate-300 tabular-nums">
+                    <span className="text-sm sm:text-base font-mono font-semibold text-slate-300 tabular-nums break-words">
                       {formatCurrency(l.monthlyIncome, info.code)}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block">Submitted</span>
-                    <span className="text-xs font-medium text-slate-300">
+                    <span className="text-xs font-medium text-slate-300 break-words">
                       {l.createdAt ? format(l.createdAt.toDate?.() || new Date(l.createdAt), 'MMM dd, HH:mm') : '-'}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-[11px] text-slate-400 block mb-1">Status</span>
                     <span
                       className={cn(
@@ -2232,21 +2297,21 @@ const AdminLoans = () => {
                 <div className="flex items-center gap-2 border-t lg:border-t-0 border-slate-800 pt-4 lg:pt-0">
                   <button
                     onClick={() => handleAction(l, 'approved')}
-                    className="flex-1 lg:flex-none p-3 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    className="flex-1 lg:flex-none min-w-[44px] min-h-[44px] p-3 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
                     title="Approve Loan"
                   >
                     <Check className="w-5 h-5" />
                   </button>
                   <button
                     onClick={() => handleAction(l, 'rejected')}
-                    className="flex-1 lg:flex-none p-3 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    className="flex-1 lg:flex-none min-w-[44px] min-h-[44px] p-3 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
                     title="Reject Loan"
                   >
                     <X className="w-5 h-5" />
                   </button>
                   <button
                     onClick={() => handleAction(l, 'processing')}
-                    className="flex-1 lg:flex-none p-3 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    className="flex-1 lg:flex-none min-w-[44px] min-h-[44px] p-3 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
                     title="Set Processing"
                   >
                     <Settings className="w-5 h-5" />
@@ -2339,9 +2404,9 @@ const AdminMaintenance = () => {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="space-y-1">
-        <h2 className="text-3xl font-display font-bold text-white">System Maintenance</h2>
+    <div className="flex flex-col gap-6 sm:gap-8 min-w-0">
+      <div className="space-y-1 min-w-0">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-white break-words">System Maintenance</h2>
         <p className="text-sm text-slate-400">Critical administrative data management tools.</p>
       </div>
 
@@ -2359,18 +2424,18 @@ const AdminMaintenance = () => {
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0" />
           )}
-          <span>{statusMessage.msg}</span>
+          <span className="break-words">{statusMessage.msg}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
+        <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-5 sm:p-8 flex flex-col gap-5 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-rose-500/15 flex items-center justify-center text-rose-400 border border-rose-500/20">
             <Trash2 className="w-6 h-6" />
           </div>
 
-          <div className="space-y-1.5">
-            <h3 className="text-xl font-display font-bold text-white">Full System Reset</h3>
+          <div className="space-y-1.5 min-w-0">
+            <h3 className="text-lg sm:text-xl font-display font-bold text-white break-words">Full System Reset</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
               Permanently wipe non-admin user accounts, balances, deposits, withdrawals, loans, and chat history to start fresh.
             </p>
@@ -2386,18 +2451,18 @@ const AdminMaintenance = () => {
           <button
             onClick={() => setConfirmStep(1)}
             disabled={isResetting}
-            className="w-full py-3.5 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-white transition-all disabled:opacity-50"
+            className="w-full min-h-[48px] py-3.5 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-white transition-all disabled:opacity-50"
           >
             {isResetting ? 'Processing Reset...' : 'Initiate Factory Reset'}
           </button>
         </div>
 
-        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
+        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-5 sm:p-8 flex flex-col gap-5 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
             <Check className="w-6 h-6" />
           </div>
-          <div className="space-y-1.5">
-            <h3 className="text-xl font-display font-bold text-white">Preservation Policy</h3>
+          <div className="space-y-1.5 min-w-0">
+            <h3 className="text-lg sm:text-xl font-display font-bold text-white break-words">Preservation Policy</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
               The following system configurations are automatically protected during reset operations.
             </p>

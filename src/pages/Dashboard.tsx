@@ -134,27 +134,27 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-6 pb-20 pt-6 px-4 sm:px-6">
+    <div className="max-w-5xl mx-auto flex flex-col gap-5 sm:gap-6 pb-20 pt-4 sm:pt-6 px-3.5 sm:px-6">
       {/* User Identity & Region Strip */}
-      <div className="flex flex-wrap justify-between items-center gap-4 bg-[#0E1525] p-4 sm:p-5 rounded-2xl border border-slate-800/80">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center font-bold text-white text-base shadow-lg shadow-blue-600/20">
+      <div className="flex flex-wrap justify-between items-center gap-3 sm:gap-4 bg-[#0E1525] p-3.5 sm:p-5 rounded-2xl border border-slate-800/80">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center font-bold text-white text-sm sm:text-base shadow-lg shadow-blue-600/20 shrink-0">
             {userData.username.substring(0, 2).toUpperCase()}
           </div>
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
               <span>{countryInfo.flag}</span>
-              <span>{countryInfo.name}</span>
+              <span className="truncate">{countryInfo.name}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono text-blue-400 font-semibold">{countryInfo.currency}</span>
             </div>
-            <h1 className="text-lg sm:text-xl font-display font-bold text-white tracking-tight">
+            <h1 className="text-base sm:text-xl font-display font-bold text-white tracking-tight truncate">
               {userData.username}
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-3 text-xs shrink-0">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-medium tabular-nums">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>{activeUsersCount.toLocaleString()} Online</span>
@@ -166,41 +166,41 @@ export const Dashboard: React.FC = () => {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 border border-blue-400/20 shadow-2xl p-6 sm:p-8"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 border border-blue-400/20 shadow-2xl p-5 sm:p-8"
       >
         <div className="absolute -top-12 -right-12 opacity-10 pointer-events-none">
           <Wallet className="w-56 h-56 text-white" />
         </div>
 
-        <div className="relative z-10 flex flex-col gap-6">
+        <div className="relative z-10 flex flex-col gap-5 sm:gap-6">
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 max-w-full">
               <p className="text-xs font-medium text-blue-100/80">
                 Available Balance ({countryInfo.currency})
               </p>
-              <h2 className="text-3xl sm:text-5xl font-mono font-bold text-white tracking-tight tabular-nums">
+              <h2 className="text-2xl sm:text-5xl font-mono font-bold text-white tracking-tight tabular-nums break-words">
                 {formatCurrency(userData.balance, countryInfo.code)}
               </h2>
             </div>
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-white">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-white shrink-0">
               <ShieldCheck className="w-4 h-4 text-emerald-300" />
               <span>{countryInfo.name} Wallet</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-1 sm:pt-2">
             <button
               onClick={() => navigate('/deposit')}
-              className="py-3.5 px-5 bg-white hover:bg-blue-50 text-slate-950 rounded-xl text-sm font-semibold shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              className="py-3.5 min-h-[48px] px-4 sm:px-5 bg-white hover:bg-blue-50 text-slate-950 rounded-xl text-sm font-semibold shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
-              <ArrowDownLeft className="w-4 h-4 text-blue-600" />
+              <ArrowDownLeft className="w-4 h-4 text-blue-600 shrink-0" />
               <span>Deposit</span>
             </button>
             <button
               onClick={() => navigate('/withdraw')}
-              className="py-3.5 px-5 bg-white/10 hover:bg-white/15 border border-white/20 text-white rounded-xl text-sm font-semibold active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              className="py-3.5 min-h-[48px] px-4 sm:px-5 bg-white/10 hover:bg-white/15 border border-white/20 text-white rounded-xl text-sm font-semibold active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
               <span>Withdraw</span>
             </button>
           </div>
@@ -208,42 +208,42 @@ export const Dashboard: React.FC = () => {
       </motion.div>
 
       {/* Quick Action Bar */}
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-        <QuickAction icon={<Zap className="w-5 h-5 text-blue-400" />} label="Plans" onClick={() => navigate('/plans')} />
-        <QuickAction icon={<ArrowDownLeft className="w-5 h-5 text-emerald-400" />} label="Deposit" onClick={() => navigate('/deposit')} />
-        <QuickAction icon={<ArrowUpRight className="w-5 h-5 text-amber-400" />} label="Withdraw" onClick={() => navigate('/withdraw')} />
-        <QuickAction icon={<Banknote className="w-5 h-5 text-indigo-400" />} label="Loans" onClick={() => navigate('/loans')} />
-        <QuickAction icon={<Users className="w-5 h-5 text-sky-400" />} label="Refer" onClick={() => navigate('/referral')} />
-        <QuickAction icon={<History className="w-5 h-5 text-slate-300" />} label="History" onClick={() => navigate('/history')} />
-        <QuickAction icon={<MessageSquare className="w-5 h-5 text-emerald-400" />} label="Support" onClick={() => navigate('/chat')} />
-        <QuickAction icon={<UserCircle className="w-5 h-5 text-slate-300" />} label="Profile" onClick={() => navigate('/profile')} />
+      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5">
+        <QuickAction icon={<Zap className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" />} label="Plans" onClick={() => navigate('/plans')} />
+        <QuickAction icon={<ArrowDownLeft className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />} label="Deposit" onClick={() => navigate('/deposit')} />
+        <QuickAction icon={<ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />} label="Withdraw" onClick={() => navigate('/withdraw')} />
+        <QuickAction icon={<Banknote className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />} label="Loans" onClick={() => navigate('/loans')} />
+        <QuickAction icon={<Users className="w-4 h-4 sm:w-5 sm:h-5 text-sky-400" />} label="Refer" onClick={() => navigate('/referral')} />
+        <QuickAction icon={<History className="w-4 h-4 sm:w-5 sm:h-5 text-slate-300" />} label="History" onClick={() => navigate('/history')} />
+        <QuickAction icon={<MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />} label="Support" onClick={() => navigate('/chat')} />
+        <QuickAction icon={<UserCircle className="w-4 h-4 sm:w-5 sm:h-5 text-slate-300" />} label="Profile" onClick={() => navigate('/profile')} />
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-[#0E1525] p-6 rounded-2xl border border-slate-800/80 flex items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <div className="bg-[#0E1525] p-4 sm:p-6 rounded-2xl border border-slate-800/80 flex items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
             <span className="text-xs font-medium text-slate-400">Total Lifetime Earnings</span>
-            <p className="text-2xl font-mono font-bold text-emerald-400 tabular-nums">
+            <p className="text-xl sm:text-2xl font-mono font-bold text-emerald-400 tabular-nums break-words">
               {formatCurrency(userData.totalEarnings, countryInfo.code)}
             </p>
             <span className="text-xs text-slate-500">Settled to wallet</span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-            <TrendingUp className="w-6 h-6" />
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
 
-        <div className="bg-[#0E1525] p-6 rounded-2xl border border-slate-800/80 flex items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="bg-[#0E1525] p-4 sm:p-6 rounded-2xl border border-slate-800/80 flex items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
             <span className="text-xs font-medium text-slate-400">Active Investment Cycles</span>
-            <p className="text-2xl font-mono font-bold text-white tabular-nums">
+            <p className="text-xl sm:text-2xl font-mono font-bold text-white tabular-nums">
               {activeInvestments.length} <span className="text-sm font-sans font-medium text-slate-400">Running</span>
             </p>
             <span className="text-xs text-slate-500">Automated payout on completion</span>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-            <Clock className="w-6 h-6" />
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
+            <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
       </div>
@@ -365,10 +365,10 @@ export const Dashboard: React.FC = () => {
 const QuickAction = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) => (
   <button
     onClick={onClick}
-    className="flex flex-col items-center justify-center gap-2 p-3 rounded-xl bg-[#0E1525] hover:bg-slate-800/80 border border-slate-800/80 transition-all active:scale-95"
+    className="flex flex-col items-center justify-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl bg-[#0E1525] hover:bg-slate-800/80 border border-slate-800/80 transition-all active:scale-95 min-w-0"
   >
-    <div className="w-9 h-9 rounded-lg bg-[#070B14] flex items-center justify-center">{icon}</div>
-    <span className="text-xs font-medium text-slate-300">{label}</span>
+    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#070B14] flex items-center justify-center shrink-0">{icon}</div>
+    <span className="text-[11px] sm:text-xs font-medium text-slate-300 truncate max-w-full text-center">{label}</span>
   </button>
 );
 
@@ -400,8 +400,8 @@ const InvestmentCard: React.FC<{ investment: Investment; fallbackCountry: string
   }, [investment]);
 
   return (
-    <div className="bg-[#0E1525] rounded-2xl p-5 border border-slate-800 flex items-center gap-4">
-      <div className="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
+    <div className="bg-[#0E1525] rounded-2xl p-4 sm:p-5 border border-slate-800 flex items-center gap-3.5 sm:gap-4 min-w-0">
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
         <div className={cn('w-5 h-5 border-2 border-blue-500 rounded-full', timeLeft !== 'Completed' && 'border-t-transparent animate-spin')} />
       </div>
       <div className="flex-1 min-w-0">
@@ -412,7 +412,7 @@ const InvestmentCard: React.FC<{ investment: Investment; fallbackCountry: string
         <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
           <div className={cn('h-full bg-blue-500 rounded-full transition-all', timeLeft === 'Completed' ? 'w-full' : 'w-2/3')} />
         </div>
-        <div className="flex justify-between items-center mt-2 text-xs">
+        <div className="flex flex-wrap justify-between items-center gap-1.5 mt-2 text-xs">
           <span className="text-slate-400 font-mono tabular-nums">Principal: {formatCurrency(investment.amount, currencyRef)}</span>
           <span className="text-emerald-400 font-mono font-semibold tabular-nums">+{formatCurrency(investment.profit, currencyRef)}</span>
         </div>

@@ -65,24 +65,24 @@ export const LoanApplicationPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
-      <div className="flex items-center justify-between gap-4">
+    <div className="max-w-2xl mx-auto flex flex-col gap-6 sm:gap-8 pb-24 pt-4 sm:pt-6 px-3.5 sm:px-6 text-white">
+      <div className="flex items-center justify-between gap-3">
         <button
           onClick={() => navigate('/loans')}
-          className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors shrink-0"
           aria-label="Back to Loans"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="text-right">
-          <h1 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">Loan Application</h1>
-          <p className="text-sm font-mono font-semibold text-blue-400 tabular-nums">
+        <div className="text-right min-w-0">
+          <h1 className="text-lg sm:text-2xl font-display font-bold text-white tracking-tight truncate">Loan Application</h1>
+          <p className="text-xs sm:text-sm font-mono font-semibold text-blue-400 tabular-nums truncate">
             {countryInfo.flag} {formatCurrency(parseFloat(amount || '0'), countryInfo.code)}
           </p>
         </div>
       </div>
 
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-8 space-y-6">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-white">Applicant Information</h2>
           <p className="text-xs text-slate-400">Ensure your {countryInfo.name} banking and contact information is accurate.</p>

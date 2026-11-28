@@ -120,34 +120,34 @@ export const WithdrawPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
+    <div className="max-w-3xl mx-auto flex flex-col gap-6 sm:gap-8 pb-24 pt-4 sm:pt-6 px-3.5 sm:px-6 text-white">
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-blue-400">
           <span>{countryInfo.flag}</span>
           <span>{countryInfo.name} Payouts</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono">{countryInfo.currency}</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">Withdraw Funds</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">Withdraw Funds</h1>
+        <p className="text-xs sm:text-sm text-slate-400">
           Withdraw earnings directly to your local {countryInfo.name} payout channel in {countryInfo.currency}.
         </p>
       </div>
 
-      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex items-center justify-between gap-4">
-        <div>
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
           <span className="text-xs text-slate-400 block mb-1">Available {countryInfo.currency} Balance</span>
-          <span className="text-3xl sm:text-4xl font-mono font-bold text-white tabular-nums">
+          <span className="text-2xl sm:text-4xl font-mono font-bold text-white tabular-nums break-words">
             {formatCurrency(userData?.balance || 0, countryInfo.code)}
           </span>
         </div>
-        <div className="text-right text-xs text-slate-400">
+        <div className="text-left sm:text-right text-xs text-slate-400 shrink-0">
           <span className="block">Fee: {feePercent}%</span>
           <span className="block">Min: {formatCurrency(minWithdrawalAllowed, countryInfo.code)}</span>
         </div>
       </div>
 
-      <form onSubmit={handleWithdraw} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-6">
+      <form onSubmit={handleWithdraw} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 sm:space-y-6">
         {/* Preferred Channel Selector */}
         <div className="space-y-2">
           <label className="text-xs font-medium text-slate-400 block">Payout Channel</label>
@@ -158,7 +158,7 @@ export const WithdrawPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedChannel(ch)}
                 className={cn(
-                  'px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all',
+                  'px-3.5 py-2 min-h-[40px] rounded-xl border text-xs font-semibold transition-all',
                   selectedChannel === ch
                     ? 'bg-blue-600 border-blue-500 text-white'
                     : 'bg-[#070B14] border-slate-800 text-slate-400 hover:text-white'
@@ -175,19 +175,19 @@ export const WithdrawPage: React.FC = () => {
             Withdrawal Amount ({countryInfo.currency})
           </label>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-mono font-bold text-blue-400">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg sm:text-xl font-mono font-bold text-blue-400">
               {countryInfo.symbol}
             </span>
             <input
               type="number"
               required
               placeholder={`${minWithdrawalAllowed}`}
-              className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-4 pl-12 pr-4 text-white text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
+              className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-3.5 sm:py-4 pl-12 pr-4 text-white text-xl sm:text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
           </div>
-          <div className="flex justify-between text-xs pt-1">
+          <div className="flex flex-wrap justify-between gap-2 text-xs pt-1">
             <span className="text-slate-400">Fee ({feePercent}%): {formatCurrency(fee, countryInfo.code)}</span>
             <span className="text-emerald-400 font-mono font-semibold tabular-nums">
               Net Received: {formatCurrency(net, countryInfo.code)}
@@ -223,7 +223,7 @@ export const WithdrawPage: React.FC = () => {
 
         <button
           disabled={loading || !amount || !bankDetails || Number(amount) > (userData?.balance || 0)}
-          className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
+          className="w-full min-h-[48px] py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
         >
           {loading ? 'Submitting Request...' : 'Request Withdrawal'}
         </button>

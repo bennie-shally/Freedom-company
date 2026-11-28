@@ -25,13 +25,13 @@ export const TopNav: React.FC = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-20 bg-[#070B14]/85 border-b border-slate-800/80 backdrop-blur-xl px-4 sm:px-8">
-      <div className="max-w-6xl mx-auto h-full flex items-center justify-between gap-4">
-        <Link to="/dashboard" className="flex items-center gap-3 whitespace-nowrap shrink-0 active:scale-95 transition-transform">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white shadow-lg shadow-blue-600/25 text-lg border border-white/15">
+    <header className="fixed top-0 left-0 right-0 z-50 h-16 sm:h-20 bg-[#070B14]/85 border-b border-slate-800/80 backdrop-blur-xl px-3 sm:px-8">
+      <div className="max-w-6xl mx-auto h-full flex items-center justify-between gap-2 sm:gap-4">
+        <Link to="/dashboard" className="flex items-center gap-2 sm:gap-3 min-w-0 active:scale-95 transition-transform">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white shadow-lg shadow-blue-600/25 text-base sm:text-lg border border-white/15 shrink-0">
             F
           </div>
-          <span className="font-display font-bold tracking-tight text-white text-lg">
+          <span className="font-display font-bold tracking-tight text-white text-[15px] sm:text-lg truncate">
             Freedom Company
           </span>
         </Link>
@@ -45,15 +45,15 @@ export const TopNav: React.FC = () => {
           <Link to="/history" className={cn("hover:text-white transition-colors whitespace-nowrap shrink-0", location.pathname === '/history' && "text-white font-semibold")}>History</Link>
         </nav>
 
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {userData && (
-            <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
-              <span className="text-base leading-none" aria-hidden="true">{countryInfo.flag}</span>
-              <div className="flex flex-col items-end">
-                <span className="text-[11px] text-slate-400 font-medium leading-none mb-0.5">
+            <div className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-800 max-w-[140px] sm:max-w-none">
+              <span className="text-sm sm:text-base leading-none shrink-0" aria-hidden="true">{countryInfo.flag}</span>
+              <div className="flex flex-col items-end min-w-0">
+                <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium leading-none mb-0.5 truncate max-w-full">
                   {countryInfo.currency} Balance
                 </span>
-                <span className="text-sm font-mono font-bold text-white tabular-nums leading-none">
+                <span className="text-xs sm:text-sm font-mono font-bold text-white tabular-nums leading-none truncate max-w-full">
                   {formatCurrency(userData.balance, countryInfo.code)}
                 </span>
               </div>
@@ -62,7 +62,7 @@ export const TopNav: React.FC = () => {
           <button
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle Menu"
-            className="p-2.5 bg-slate-900 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-200 active:scale-95 transition-all"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-900 hover:bg-slate-800 rounded-xl border border-slate-800 text-slate-200 active:scale-95 transition-all shrink-0"
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

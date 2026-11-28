@@ -15,13 +15,19 @@
 }
 
 @layer base {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
   body {
-    @apply bg-[#070B14] text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-blue-500/30 selection:text-white;
+    @apply bg-[#070B14] text-slate-100 font-sans antialiased selection:bg-blue-500/30 selection:text-white;
     -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    overflow-wrap: break-word;
   }
 }
 

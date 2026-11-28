@@ -125,7 +125,7 @@ export const LoginPage: React.FC = () => {
     phase === 'ready';
 
   return (
-    <div className="min-h-screen bg-[#060A13] relative overflow-x-hidden flex flex-col">
+    <div className="min-h-screen bg-[#060A13] relative overflow-x-clip flex flex-col">
       {/* 3D WebGL Stage */}
       {!webglFailed && (
         <CinematicBriefcaseScene
@@ -163,7 +163,7 @@ export const LoginPage: React.FC = () => {
       </header>
 
       {/* Main Content Wrapper */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-10">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 py-5 sm:py-10">
         <AnimatePresence>
           {isFormVisible && (
             <motion.div
@@ -179,7 +179,7 @@ export const LoginPage: React.FC = () => {
                   ? { duration: 0 }
                   : { duration: 0.92, ease: [0.16, 1, 0.3, 1] }
               }
-              className="w-full max-w-[430px] relative"
+              className="w-full max-w-[430px] relative min-w-0"
             >
               {/* Luminous Upward Aura From Briefcase Portal */}
               <div
@@ -194,7 +194,7 @@ export const LoginPage: React.FC = () => {
               {/* Luxury Frosted-Obsidian Card (uses RGBA + specular border without backdrop-filter for 60fps WebGL) */}
               <div
                 className={cn(
-                  'relative rounded-3xl p-6 sm:p-8 border transition-colors duration-300',
+                  'relative rounded-3xl p-5 sm:p-8 border transition-colors duration-300',
                   elevatedMode
                     ? 'bg-[rgba(12,18,34,0.94)] border-amber-400/35 shadow-[0_28px_80px_-14px_rgba(230,190,114,0.28)]'
                     : 'bg-[rgba(10,16,30,0.9)] border-white/15 shadow-[0_28px_80px_-14px_rgba(37,99,235,0.42)]'

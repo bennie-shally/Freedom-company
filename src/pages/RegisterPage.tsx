@@ -160,7 +160,7 @@ export const RegisterPage: React.FC = () => {
     (phase === 'greeting' || phase === 'crest');
 
   return (
-    <div className="min-h-screen bg-[#060A13] relative overflow-x-hidden flex flex-col">
+    <div className="min-h-screen bg-[#060A13] relative overflow-x-clip flex flex-col">
       {/* 3D Grand Atrium & Crest Welcome Stage */}
       {!webglFailed && (
         <CinematicWelcomeScene
@@ -207,12 +207,12 @@ export const RegisterPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -14 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-none fixed inset-x-0 top-20 sm:top-24 z-10 flex flex-col items-center text-center px-6"
+            className="pointer-events-none fixed inset-x-0 top-20 sm:top-24 z-10 flex flex-col items-center text-center px-4 sm:px-6"
           >
-            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-amber-300/90 mb-2">
+            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-300/90 mb-2">
               Global Member Onboarding
             </p>
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-display font-bold text-white tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
+            <h2 className="text-xl sm:text-4xl md:text-5xl font-display font-bold text-white tracking-tight leading-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.7)]">
               Welcome to{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-300 to-emerald-300">
                 Freedom Company
@@ -222,9 +222,9 @@ export const RegisterPage: React.FC = () => {
               initial={{ scaleX: 0, opacity: 0 }}
               animate={{ scaleX: 1, opacity: 1 }}
               transition={{ duration: 0.75, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-3 h-px w-44 sm:w-64 origin-center bg-gradient-to-r from-transparent via-amber-300/80 to-transparent"
+              className="mt-3 h-px w-40 sm:w-64 origin-center bg-gradient-to-r from-transparent via-amber-300/80 to-transparent"
             />
-            <p className="mt-2.5 text-[11px] sm:text-xs font-mono tracking-[0.18em] text-slate-300/85">
+            <p className="mt-2.5 text-[11px] sm:text-xs font-mono tracking-[0.14em] text-slate-300/85">
               USD · PHP · EUR · GBP · CAD · AUD · NGN · AED
             </p>
           </motion.div>
@@ -232,7 +232,7 @@ export const RegisterPage: React.FC = () => {
       </AnimatePresence>
 
       {/* Registration Portal Container */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-10">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 py-5 sm:py-10">
         <AnimatePresence>
           {isFormVisible && (
             <motion.div
@@ -248,7 +248,7 @@ export const RegisterPage: React.FC = () => {
                   ? { duration: 0 }
                   : { duration: 0.85, ease: [0.16, 1, 0.3, 1] }
               }
-              className="w-full max-w-2xl relative"
+              className="w-full max-w-2xl relative min-w-0"
             >
               {/* Soft Champagne & Emerald Aura */}
               <div
@@ -298,18 +298,18 @@ export const RegisterPage: React.FC = () => {
 
                   <form onSubmit={handleRegister} className="space-y-6">
                     {/* Interactive Country & Currency Toggle */}
-                    <div className="bg-[#070C18]/90 border border-slate-800/90 rounded-2xl p-4 sm:p-5 space-y-4">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className="bg-[#070C18]/90 border border-slate-800/90 rounded-2xl p-3.5 sm:p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="text-xs font-semibold text-slate-300 flex items-center gap-2">
-                          <Globe2 className="w-4 h-4 text-blue-400" />
-                          Select Country &amp; Currency
+                          <Globe2 className="w-4 h-4 text-blue-400 shrink-0" />
+                          <span>Select Country &amp; Currency</span>
                         </label>
                         <span className="text-xs font-mono font-semibold text-amber-300">
                           Active: {activeCountry.currency} ({activeCountry.symbol})
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
                         {COUNTRY_LIST.map((country) => {
                           const isSelected = selectedCountry === country.code;
                           return (
@@ -318,7 +318,7 @@ export const RegisterPage: React.FC = () => {
                               type="button"
                               onClick={() => handleCountrySelect(country.code)}
                               className={cn(
-                                'min-h-[44px] p-3 rounded-xl border text-left transition-all flex flex-col gap-1 relative',
+                                'min-h-[44px] p-2.5 sm:p-3 rounded-xl border text-left transition-all flex flex-col gap-1 relative min-w-0',
                                 isSelected
                                   ? 'bg-blue-600/20 border-blue-500 text-white shadow-lg shadow-blue-600/15'
                                   : 'bg-[#060A13]/85 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
@@ -326,10 +326,10 @@ export const RegisterPage: React.FC = () => {
                             >
                               <div className="flex items-center justify-between w-full">
                                 <span className="text-xl leading-none">{country.flag}</span>
-                                {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-400" />}
+                                {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />}
                               </div>
-                              <span className="text-xs font-bold truncate mt-1">{country.shortName}</span>
-                              <span className="text-[11px] font-mono text-slate-400">
+                              <span className="text-xs font-bold truncate mt-1 w-full">{country.shortName}</span>
+                              <span className="text-[11px] font-mono text-slate-400 truncate w-full">
                                 {country.currency} · {country.symbol}
                               </span>
                             </button>
@@ -339,20 +339,20 @@ export const RegisterPage: React.FC = () => {
 
                       {/* Live Regional Interface Preview */}
                       <div className="bg-[#060A13] border border-slate-800/90 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="text-2xl">{activeCountry.flag}</span>
-                          <div>
-                            <p className="text-xs font-semibold text-white">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-2xl shrink-0">{activeCountry.flag}</span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-white truncate">
                               {activeCountry.name} Interface Active
                             </p>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-400 break-words">
                               Local Gateways: {activeCountry.payoutChannels.slice(0, 3).join(' · ')}
                             </p>
                           </div>
                         </div>
-                        <div className="text-left sm:text-right">
+                        <div className="text-left sm:text-right shrink-0">
                           <p className="text-[11px] text-slate-400">Min Deposit / Max Loan</p>
-                          <p className="text-xs font-mono font-semibold text-emerald-400 tabular-nums">
+                          <p className="text-xs font-mono font-semibold text-emerald-400 tabular-nums break-words">
                             {formatCurrency(activeCountry.defaultMinDeposit, activeCountry.code)} ·{' '}
                             {formatCurrency(activeCountry.defaultMaxLoan, activeCountry.code)}
                           </p>

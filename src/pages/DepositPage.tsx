@@ -118,23 +118,23 @@ export const DepositPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
+    <div className="max-w-3xl mx-auto flex flex-col gap-6 sm:gap-8 pb-24 pt-4 sm:pt-6 px-3.5 sm:px-6 text-white">
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-blue-400">
           <span>{countryInfo.flag}</span>
           <span>{countryInfo.name} Deposit Gateway</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono">{countryInfo.currency}</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">Deposit Funds</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">Deposit Funds</h1>
+        <p className="text-xs sm:text-sm text-slate-400">
           Select an authorized {countryInfo.name} payment method below, send your transfer in {countryInfo.currency}, and upload your receipt.
         </p>
       </div>
 
       {/* Step 1: Country Payment Methods */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-300">01. Select Payment Method</h2>
           <span className="text-xs text-slate-400">Min: {formatCurrency(minDepositAllowed, countryInfo.code)}</span>
         </div>
@@ -147,13 +147,13 @@ export const DepositPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedMethodIdx(idx)}
                 className={cn(
-                  'px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2',
+                  'px-3.5 py-2.5 min-h-[44px] rounded-xl border text-xs font-semibold transition-all flex items-center gap-2',
                   selectedMethodIdx === idx
                     ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20'
                     : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
                 )}
               >
-                <CreditCard className="w-3.5 h-3.5" />
+                <CreditCard className="w-3.5 h-3.5 shrink-0" />
                 <span>{method.name}</span>
               </button>
             ))}
@@ -161,42 +161,42 @@ export const DepositPage: React.FC = () => {
         )}
 
         {activeMethod && (
-          <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <p className="text-base font-bold text-white">{activeMethod.name}</p>
+          <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+              <div className="min-w-0">
+                <p className="text-base font-bold text-white truncate">{activeMethod.name}</p>
                 {activeMethod.bankOrNetwork && (
-                  <p className="text-xs text-blue-400 font-medium mt-0.5">{activeMethod.bankOrNetwork}</p>
+                  <p className="text-xs text-blue-400 font-medium mt-0.5 break-words">{activeMethod.bankOrNetwork}</p>
                 )}
               </div>
-              <span className="text-xs font-semibold text-emerald-400">Active Gateway</span>
+              <span className="text-xs font-semibold text-emerald-400 shrink-0">Active Gateway</span>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="bg-[#070B14] p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
+              <div className="bg-[#070B14] p-3.5 sm:p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3 min-w-0">
                 <div className="min-w-0">
                   <p className="text-[11px] text-slate-400 mb-0.5">Account / Wallet / IBAN</p>
-                  <p className="text-sm font-mono font-bold text-white truncate">{activeMethod.accountNumber}</p>
+                  <p className="text-xs sm:text-sm font-mono font-bold text-white break-all">{activeMethod.accountNumber}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy('number', activeMethod.accountNumber)}
-                  className="p-2.5 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
                   title="Copy account number"
                 >
                   {copiedField === 'number' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
 
-              <div className="bg-[#070B14] p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
+              <div className="bg-[#070B14] p-3.5 sm:p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3 min-w-0">
                 <div className="min-w-0">
                   <p className="text-[11px] text-slate-400 mb-0.5">Account Holder</p>
-                  <p className="text-sm font-bold text-white truncate">{activeMethod.accountName}</p>
+                  <p className="text-xs sm:text-sm font-bold text-white break-words">{activeMethod.accountName}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy('name', activeMethod.accountName)}
-                  className="p-2.5 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
                   title="Copy account name"
                 >
                   {copiedField === 'name' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -215,13 +215,13 @@ export const DepositPage: React.FC = () => {
       <section className="space-y-4">
         <h2 className="text-sm font-semibold text-slate-300">02. Transfer Proof & Amount</h2>
 
-        <form onSubmit={handleSubmit} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 sm:space-y-6">
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-400 block">
               Transfer Amount ({countryInfo.currency})
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-mono font-bold text-blue-400">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg sm:text-xl font-mono font-bold text-blue-400">
                 {countryInfo.symbol}
               </span>
               <input
@@ -229,7 +229,7 @@ export const DepositPage: React.FC = () => {
                 required
                 min={minDepositAllowed}
                 placeholder={`${minDepositAllowed}`}
-                className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-4 pl-12 pr-4 text-white text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
+                className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-3.5 sm:py-4 pl-12 pr-4 text-white text-xl sm:text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
@@ -238,7 +238,7 @@ export const DepositPage: React.FC = () => {
 
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-400 block">Payment Receipt Screenshot</label>
-            <label className="relative h-56 bg-[#070B14] border-2 border-dashed border-slate-700 hover:border-blue-500/60 rounded-2xl flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all group">
+            <label className="relative h-48 sm:h-56 bg-[#070B14] border-2 border-dashed border-slate-700 hover:border-blue-500/60 rounded-2xl flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all group p-4 text-center">
               {preview ? (
                 <img src={preview} alt="Receipt preview" className="w-full h-full object-contain p-2" />
               ) : (
@@ -261,22 +261,22 @@ export const DepositPage: React.FC = () => {
 
           <button
             disabled={loading || !amount || !file}
-            className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
+            className="w-full min-h-[48px] py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
           >
             {loading ? 'Uploading & Submitting...' : `Submit ${countryInfo.currency} Deposit`}
           </button>
         </form>
       </section>
 
-      <div className="flex items-center justify-between p-5 bg-[#0E1525] rounded-2xl border border-slate-800">
-        <div className="flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-slate-400" />
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 bg-[#0E1525] rounded-2xl border border-slate-800">
+        <div className="flex items-center gap-3 min-w-0">
+          <AlertCircle className="w-5 h-5 text-slate-400 shrink-0" />
           <span className="text-xs text-slate-300 font-medium">Need help with your {countryInfo.name} transfer?</span>
         </div>
         <button
           type="button"
           onClick={() => navigate('/chat')}
-          className="text-xs text-blue-400 hover:text-blue-300 font-semibold"
+          className="text-xs text-blue-400 hover:text-blue-300 font-semibold min-h-[36px] flex items-center"
         >
           Open Live Support
         </button>

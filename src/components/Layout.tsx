@@ -16,14 +16,14 @@ export const Layout: React.FC = () => {
   const isAdminPage = location.pathname.startsWith('/admin');
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden bg-[#070B14] text-slate-100">
+    <div className="min-h-screen flex flex-col relative overflow-x-clip bg-[#070B14] text-slate-100">
       {/* Subtle Atmospheric Glows */}
       <div className="blob-blue -top-24 -right-24 opacity-50" />
       <div className="blob-emerald top-1/2 -left-24 opacity-30" />
 
       {!hideNav && !isAdminPage && <TopNav />}
 
-      <main className={`flex-1 relative z-10 ${!hideNav && !isAdminPage ? 'pt-20 pb-24' : ''}`}>
+      <main className={`flex-1 relative z-10 min-w-0 ${!hideNav && !isAdminPage ? 'pt-16 sm:pt-20 pb-20 sm:pb-24' : ''}`}>
         <Outlet />
       </main>
 

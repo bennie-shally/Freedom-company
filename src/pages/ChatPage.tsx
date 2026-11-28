@@ -75,33 +75,35 @@ export const ChatPage: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 bg-[#070B14] flex flex-col z-[100]">
-      <header className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-slate-800 bg-[#0E1525]/90 backdrop-blur-md shrink-0">
-        <div className="flex items-center gap-3.5">
+    <div className="fixed inset-0 bg-[#070B14] flex flex-col z-[100] overflow-x-clip">
+      <header className="h-16 flex items-center justify-between px-3.5 sm:px-6 border-b border-slate-800 bg-[#0E1525]/90 backdrop-blur-md shrink-0 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => window.history.back()}
-            className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-800 text-slate-300 hover:text-white"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center bg-slate-800 text-slate-300 hover:text-white shrink-0"
             aria-label="Back"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <p className="font-semibold text-sm text-white leading-tight">Freedom Support</p>
-              <p className="text-xs text-emerald-400 leading-tight">Online · {countryInfo.flag} {countryInfo.currency} Desk</p>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-sm text-white leading-tight truncate">Freedom Support</p>
+              <p className="text-xs text-emerald-400 leading-tight truncate">
+                Online · {countryInfo.flag} {countryInfo.currency} Desk
+              </p>
             </div>
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 max-w-3xl w-full mx-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 space-y-4 max-w-3xl w-full mx-auto">
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-400">Connecting to support...</div>
         ) : messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-4 px-6">
+          <div className="h-full flex flex-col items-center justify-center text-center gap-4 px-4 sm:px-6">
             <div className="w-16 h-16 rounded-2xl bg-[#0E1525] flex items-center justify-center border border-slate-800">
               <User className="w-7 h-7 text-slate-400" />
             </div>
@@ -114,9 +116,9 @@ export const ChatPage: React.FC = () => {
           </div>
         ) : (
           messages.map((msg, idx) => (
-            <div key={msg.id || idx} className={`flex flex-col ${msg.isAdmin ? 'items-start' : 'items-end'}`}>
+            <div key={msg.id || idx} className={`flex flex-col ${msg.isAdmin ? 'items-start' : 'items-end'} min-w-0`}>
               <div
-                className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+                className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
                   msg.isAdmin
                     ? 'bg-[#0E1525] text-slate-200 rounded-tl-none border border-slate-800'
                     : 'bg-blue-600 text-white rounded-tr-none shadow-lg'
@@ -133,14 +135,14 @@ export const ChatPage: React.FC = () => {
         <div ref={scrollRef} />
       </div>
 
-      <div className="p-4 bg-[#0E1525] border-t border-slate-800 shrink-0">
+      <div className="p-3 sm:p-4 bg-[#0E1525] border-t border-slate-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <form
           onSubmit={handleSend}
-          className="max-w-3xl mx-auto flex items-center gap-2 bg-[#070B14] border border-slate-800 p-2 rounded-xl focus-within:border-blue-500 transition-colors"
+          className="max-w-3xl mx-auto flex items-center gap-2 bg-[#070B14] border border-slate-800 p-1.5 sm:p-2 rounded-xl focus-within:border-blue-500 transition-colors min-w-0"
         >
           <input
             type="text"
-            className="flex-1 bg-transparent px-3 py-2 outline-none text-sm placeholder:text-slate-500 text-white"
+            className="flex-1 min-w-0 bg-transparent px-3 py-2 outline-none text-sm placeholder:text-slate-500 text-white"
             placeholder="Write a message..."
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
@@ -148,7 +150,7 @@ export const ChatPage: React.FC = () => {
           <button
             type="submit"
             disabled={!inputText.trim()}
-            className="w-10 h-10 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center disabled:opacity-40 transition-all"
+            className="min-w-[44px] min-h-[44px] rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center disabled:opacity-40 transition-all shrink-0"
             aria-label="Send message"
           >
             <Send className="w-4 h-4" />

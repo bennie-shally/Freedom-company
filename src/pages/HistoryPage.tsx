@@ -86,18 +86,18 @@ export const HistoryPage: React.FC = () => {
   }, [user, activeTab]);
 
   return (
-    <div className="max-w-4xl mx-auto flex flex-col gap-6 pb-24 pt-6 px-4 sm:px-6 text-white">
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+    <div className="max-w-4xl mx-auto flex flex-col gap-5 sm:gap-6 pb-24 pt-5 sm:pt-6 px-3.5 sm:px-6 text-white overflow-x-clip">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-blue-400">
           <span>{countryInfo.flag}</span>
           <span>{countryInfo.name} Ledger</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono">{countryInfo.currency}</span>
         </div>
-        <h1 className="text-3xl font-display font-bold tracking-tight">Transaction History</h1>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight break-words">Transaction History</h1>
       </div>
 
-      <div className="flex gap-1.5 p-1 bg-[#0E1525] rounded-xl border border-slate-800 no-scrollbar overflow-x-auto">
+      <div className="flex gap-1.5 p-1 bg-[#0E1525] rounded-xl border border-slate-800 no-scrollbar overflow-x-auto max-w-full">
         <TabButton active={activeTab === 'all'} label="All" onClick={() => setActiveTab('all')} />
         <TabButton active={activeTab === 'investments'} label="Plans" onClick={() => setActiveTab('investments')} />
         <TabButton active={activeTab === 'deposits'} label="Deposits" onClick={() => setActiveTab('deposits')} />
@@ -105,14 +105,14 @@ export const HistoryPage: React.FC = () => {
         <TabButton active={activeTab === 'loans'} label="Loans" onClick={() => setActiveTab('loans')} />
       </div>
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 min-w-0">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <div className="w-8 h-8 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
             <p className="text-xs font-medium text-slate-400">Loading history...</p>
           </div>
         ) : data.length === 0 ? (
-          <div className="bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl p-12 text-center flex flex-col items-center gap-4">
+          <div className="bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl p-8 sm:p-12 text-center flex flex-col items-center gap-4">
             <History className="w-8 h-8 text-slate-500" />
             <p className="text-sm text-slate-400">No transactions recorded yet.</p>
           </div>
@@ -132,7 +132,7 @@ const TabButton = ({ active, label, onClick }: { active: boolean; label: string;
   <button
     onClick={onClick}
     className={cn(
-      'px-4 py-2 rounded-lg text-xs font-semibold transition-all shrink-0',
+      'px-3.5 sm:px-4 min-h-[40px] py-2 rounded-lg text-xs font-semibold transition-all shrink-0',
       active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
     )}
   >
@@ -179,8 +179,8 @@ const TransactionItem: React.FC<{ item: any; fallbackCountry: string }> = ({ ite
   const date = dateField ? format(dateField.toDate?.() || new Date(dateField), 'MMM dd, hh:mm a') : 'Pending';
 
   return (
-    <div className="bg-[#0E1525] border border-slate-800 p-4 rounded-xl flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3.5 min-w-0">
+    <div className="bg-[#0E1525] border border-slate-800 p-3.5 sm:p-4 rounded-xl flex items-center justify-between gap-3 sm:gap-4 min-w-0">
+      <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
         <div
           className={cn(
             'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border',
@@ -191,18 +191,18 @@ const TransactionItem: React.FC<{ item: any; fallbackCountry: string }> = ({ ite
         >
           {getIcon()}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-semibold text-sm text-white truncate">{itemName}</p>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
             <span className={cn('font-medium capitalize', getStatusColor(item.status))}>{item.status}</span>
             <span aria-hidden="true">·</span>
-            <span>{date}</span>
+            <span className="truncate">{date}</span>
           </div>
         </div>
       </div>
 
-      <div className="text-right shrink-0">
-        <span className="font-mono font-bold text-sm text-white tabular-nums block">
+      <div className="text-right shrink-0 max-w-[44%]">
+        <span className="font-mono font-bold text-xs sm:text-sm text-white tabular-nums block break-words">
           {formatCurrency(amount, currencyRef)}
         </span>
         <span className="text-[11px] font-mono text-slate-500">#{item.id.substring(0, 6)}</span>
