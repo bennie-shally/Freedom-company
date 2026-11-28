@@ -86,7 +86,7 @@ export const useNotifications = () => {
         };
       }
     } else {
-      alert('Notification permission not granted. Please click "Enable Notifications" first.');
+      await requestPermission();
     }
   };
 

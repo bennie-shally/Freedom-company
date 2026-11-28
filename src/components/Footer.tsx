@@ -4,20 +4,14 @@
  */
 
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 
 export const Footer: React.FC = () => {
-  const navigate = useNavigate();
-
   return (
-    <footer className="py-8 px-6 text-center border-t border-white/5 opacity-50 bg-[#0A0A0A]">
-      <p className="text-xs text-gray-500 mb-2">Freedom Company © 2024</p>
-      <button 
-        onClick={() => navigate('/admin/login')}
-        className="text-[10px] text-gray-700 hover:text-gray-600 transition-colors cursor-default"
-      >
-        2024 reserved
-      </button>
+    <footer className="py-8 px-6 text-center border-t border-slate-800/60 bg-[#070B14] pb-24 lg:pb-8">
+      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <p>Freedom Company © 2026 · Global Multi-Currency Investment Gateway</p>
+        <span className="text-xs text-slate-600">All Rights Reserved</span>
+      </div>
     </footer>
   );
 };

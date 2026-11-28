@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Activity, ArrowUpRight, ArrowDownRight } from 'lucide-react';
-import { motion } from 'motion/react';
+import { useAuth } from '../contexts/AuthContext';
+import { getCountryInfo } from '../lib/countries';
 import { formatCurrency } from '../lib/utils';
 
 interface CandleData {
@@ -12,166 +13,178 @@ interface CandleData {
   low: number;
 }
 
-export const TradingChart: React.FC = () => {
+export const TradingChart: React.FC<{ overrideCountry?: string }> = ({ overrideCountry }) => {
+  const { countryInfo: authCountryInfo } = useAuth();
+  const countryInfo = overrideCountry ? getCountryInfo(overrideCountry) : authCountryInfo;
+
   const [data, setData] = useState<CandleData[]>([]);
-  const [currentPrice, setCurrentPrice] = useState(44260);
+  const [currentPrice, setCurrentPrice] = useState(countryInfo.baseChartPrice);
   const [change, setChange] = useState(1.56);
-  const [changeVal, setChangeVal] = useState(691);
+  const [changeVal, setChangeVal] = useState(countryInfo.chartStep * 3);
   const [isPositive, setIsPositive] = useState(true);
 
-  // Stats matching reference images
   const stats = useMemo(() => {
-    if (data.length === 0) return { high: 44951, low: 43956, open: 44260, vol: "1292K" };
-    const prices = data.flatMap(d => [d.high, d.low]);
+    if (data.length === 0) {
+      return {
+        high: countryInfo.baseChartPrice + countryInfo.chartStep * 4,
+        low: countryInfo.baseChartPrice - countryInfo.chartStep * 2,
+        open: countryInfo.baseChartPrice,
+        vol: '1,292,440',
+      };
+    }
+    const prices = data.flatMap((d) => [d.high, d.low]);
     return {
       high: Math.max(...prices),
       low: Math.min(...prices),
       open: data[0].open,
-      vol: "1,292,440"
+      vol: '1,292,440',
     };
-  }, [data]);
+  }, [data, countryInfo]);
 
-  // Generate realistic OHLC data
   useEffect(() => {
     const initialData: CandleData[] = [];
-    let price = 44000;
+    let price = countryInfo.baseChartPrice;
+    const step = countryInfo.chartStep;
     const now = new Date();
-    
+
     for (let i = 24; i >= 0; i--) {
       const time = new Date(now.getTime() - i * 60000);
       const open = price;
-      const close = price + (Math.random() - 0.48) * 150;
-      const high = Math.max(open, close) + Math.random() * 40;
-      const low = Math.min(open, close) - Math.random() * 40;
-      
+      const close = price + (Math.random() - 0.48) * step;
+      const high = Math.max(open, close) + Math.random() * (step * 0.3);
+      const low = Math.min(open, close) - Math.random() * (step * 0.3);
+
       initialData.push({
         time: time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         open,
         close,
         high,
-        low
+        low,
       });
       price = close;
     }
     setData(initialData);
     setCurrentPrice(initialData[initialData.length - 1].close);
-  }, []);
+  }, [countryInfo.code, countryInfo.baseChartPrice, countryInfo.chartStep]);
 
-  // Live simulation every 1.8s
   useEffect(() => {
+    const step = countryInfo.chartStep * 0.6;
     const interval = setInterval(() => {
-      setData(prev => {
+      setData((prev) => {
         if (!prev.length) return prev;
         const lastCandle = prev[prev.length - 1];
         const newOpen = lastCandle.close;
-        const newClose = newOpen + (Math.random() - 0.47) * 80;
-        const newHigh = Math.max(newOpen, newClose) + Math.random() * 20;
-        const newLow = Math.min(newOpen, newClose) - Math.random() * 20;
+        const newClose = newOpen + (Math.random() - 0.47) * step;
+        const newHigh = Math.max(newOpen, newClose) + Math.random() * (step * 0.25);
+        const newLow = Math.min(newOpen, newClose) - Math.random() * (step * 0.25);
         const nextTime = new Date();
-        
-        const newData = [...prev.slice(1), {
-          time: nextTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          open: newOpen,
-          close: newClose,
-          high: newHigh,
-          low: newLow
-        }];
-        
+
+        const newData = [
+          ...prev.slice(1),
+          {
+            time: nextTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            open: newOpen,
+            close: newClose,
+            high: newHigh,
+            low: newLow,
+          },
+        ];
+
         const latest = newData[newData.length - 1].close;
         const start = newData[0].open;
         const diff = latest - start;
         const perc = (diff / start) * 100;
-        
+
         setCurrentPrice(parseFloat(latest.toFixed(2)));
         setChangeVal(parseFloat(diff.toFixed(2)));
         setChange(parseFloat(perc.toFixed(2)));
         setIsPositive(perc >= 0);
-        
+
         return newData;
       });
-    }, 1800);
+    }, 2000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [countryInfo.chartStep]);
 
-  const minPrice = useMemo(() => Math.min(...data.map(d => d.low)) * 0.9995, [data]);
-  const maxPrice = useMemo(() => Math.max(...data.map(d => d.high)) * 1.0005, [data]);
+  const minPrice = useMemo(() => (data.length ? Math.min(...data.map((d) => d.low)) * 0.999 : 0), [data]);
+  const maxPrice = useMemo(() => (data.length ? Math.max(...data.map((d) => d.high)) * 1.001 : 100), [data]);
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="bg-[#05070A] p-6 md:p-8 rounded-[2.5rem] border border-white/5 relative overflow-hidden flex flex-col gap-6 md:gap-8 shadow-2xl"
-    >
-      {/* Header */}
-      <div className="flex justify-between items-start relative z-10">
+    <div className="bg-[#0B1120] p-6 md:p-7 rounded-2xl border border-slate-800/80 relative overflow-hidden flex flex-col gap-6 shadow-xl">
+      <div className="flex justify-between items-start gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 md:w-12 md:h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center border border-blue-500/20 shadow-inner">
-            <Activity className="w-5 h-5 md:w-6 md:h-6 text-blue-500" />
+          <div className="w-11 h-11 bg-blue-500/15 rounded-xl flex items-center justify-center border border-blue-500/25">
+            <Activity className="w-5 h-5 text-blue-400" />
           </div>
-          <div className="flex flex-col">
-            <h3 className="text-lg md:text-xl font-black text-white tracking-tight">LIVE Market</h3>
-            <span className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-[0.4em]">PHP / Index Exchange</span>
+          <div>
+            <h3 className="text-base font-bold text-white tracking-tight">Live Market Index</h3>
+            <p className="text-xs text-slate-400">
+              {countryInfo.flag} {countryInfo.marketPair}
+            </p>
           </div>
         </div>
-        <div className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center gap-2">
-          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-          <span className="text-[9px] font-black text-emerald-500 uppercase tracking-[0.2em]">LIVE</span>
+        <div className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/25 rounded-lg flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-xs font-semibold text-emerald-400">Streaming</span>
         </div>
       </div>
 
-      {/* Main Pricing Section */}
-      <div className="flex justify-between items-end relative z-10">
-        <div className="flex flex-col gap-1 min-w-0">
-          <h1 className="text-2xl xs:text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
-            ₱{currentPrice.toLocaleString(undefined, { minimumFractionDigits: 0 })}
-          </h1>
-          <div className={`flex items-center gap-2 md:gap-3 font-black ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-            <div className="flex items-center">
-              {isPositive ? <ArrowUpRight className="w-5 h-5 md:w-6 md:h-6" /> : <ArrowDownRight className="w-5 h-5 md:w-6 md:h-6" />}
-              <span className="text-lg md:text-xl">+{changeVal.toLocaleString()}</span>
-            </div>
-            <span className="bg-white/5 border border-white/10 px-2 py-0.5 md:px-3 md:py-1 rounded-lg text-xs md:text-sm tracking-tight font-mono">
-              ({isPositive ? '+' : ''}{change}%)
+      <div className="flex flex-wrap justify-between items-end gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight tabular-nums">
+            {formatCurrency(currentPrice, countryInfo.code)}
+          </p>
+          <div className={`flex items-center gap-2 font-semibold text-sm tabular-nums ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <span className="flex items-center">
+              {isPositive ? <ArrowUpRight className="w-4 h-4 mr-0.5" /> : <ArrowDownRight className="w-4 h-4 mr-0.5" />}
+              {changeVal >= 0 ? '+' : ''}
+              {formatCurrency(changeVal, countryInfo.code)}
+            </span>
+            <span className="text-xs font-mono text-slate-300">
+              ({isPositive ? '+' : ''}
+              {change}%)
             </span>
           </div>
         </div>
-        
-        <div className="hidden sm:flex flex-col gap-1.5 text-[11px] font-black uppercase text-slate-500 items-end mb-2">
-          <div className="flex gap-4">
-            <span className="tracking-[0.2em] opacity-40">High:</span>
-            <span className="text-white tracking-tight">₱{stats.high.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+
+        <div className="flex gap-6 text-xs">
+          <div>
+            <span className="text-slate-400 block">24h High</span>
+            <span className="text-white font-mono font-semibold tabular-nums">{formatCurrency(stats.high, countryInfo.code)}</span>
           </div>
-          <div className="flex gap-4">
-            <span className="tracking-[0.2em] opacity-40">Low:</span>
-            <span className="text-white tracking-tight">₱{stats.low.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+          <div>
+            <span className="text-slate-400 block">24h Low</span>
+            <span className="text-white font-mono font-semibold tabular-nums">{formatCurrency(stats.low, countryInfo.code)}</span>
           </div>
         </div>
       </div>
 
-      {/* Candlestick Visualization */}
-      <div className="h-[240px] w-full relative group">
+      <div className="h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#ffffff03" />
+          <ComposedChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" />
             <XAxis dataKey="time" hide />
             <YAxis domain={[minPrice, maxPrice]} hide />
-            <Tooltip 
-              cursor={{ stroke: '#ffffff10', strokeWidth: 1 }}
+            <Tooltip
+              cursor={{ stroke: 'rgba(148,163,184,0.2)', strokeWidth: 1 }}
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   const d = payload[0].payload as CandleData;
                   const isUp = d.close >= d.open;
                   return (
-                    <div className="bg-[#050608] border border-white/10 p-5 rounded-2xl shadow-3xl backdrop-blur-2xl flex flex-col gap-3">
-                      <p className="text-[10px] text-slate-500 font-black mb-1 flex justify-between items-center gap-6">
-                        {d.time} <span className={`px-2 py-0.5 rounded-md ${isUp ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{isUp ? 'BULL' : 'BEAR'}</span>
-                      </p>
-                      <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-[10px]">
-                        <span className="text-slate-600 font-bold tracking-widest uppercase">Open:</span> <span className="text-white font-black">₱{d.open.toLocaleString()}</span>
-                        <span className="text-slate-600 font-bold tracking-widest uppercase">High:</span> <span className="text-white font-black">₱{d.high.toLocaleString()}</span>
-                        <span className="text-slate-600 font-bold tracking-widest uppercase">Low:</span> <span className="text-white font-black">₱{d.low.toLocaleString()}</span>
-                        <span className="text-slate-600 font-bold tracking-widest uppercase">Close:</span> <span className="text-white font-black">₱{d.close.toLocaleString()}</span>
+                    <div className="bg-[#0E1525] border border-slate-700 p-4 rounded-xl shadow-2xl flex flex-col gap-2 text-xs">
+                      <div className="flex justify-between items-center gap-6 font-medium text-slate-400">
+                        <span>{d.time}</span>
+                        <span className={isUp ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                          {isUp ? 'Gain' : 'Pullback'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-1 font-mono tabular-nums">
+                        <span className="text-slate-400">Open:</span>
+                        <span className="text-white text-right">{formatCurrency(d.open, countryInfo.code)}</span>
+                        <span className="text-slate-400">Close:</span>
+                        <span className="text-white text-right">{formatCurrency(d.close, countryInfo.code)}</span>
                       </div>
                     </div>
                   );
@@ -179,57 +192,50 @@ export const TradingChart: React.FC = () => {
                 return null;
               }}
             />
-            
-            <Bar 
-              dataKey="close" 
-              animationDuration={500}
+
+            <Bar
+              dataKey="close"
+              animationDuration={400}
               shape={(props: any) => {
                 const { x, y, width, height, open, close } = props;
                 const isGreen = close >= open;
-                const fill = isGreen ? '#10b981' : '#ef4444';
+                const fill = isGreen ? '#10b981' : '#f43f5e';
                 return (
-                  <g>
-                    <rect 
-                      x={x + 2} 
-                      y={y} 
-                      width={width - 4} 
-                      height={Math.max(Math.abs(height), 2)} 
-                      fill={fill} 
-                      rx={1}
-                      className="transition-all duration-300"
-                    />
-                  </g>
+                  <rect
+                    x={x + 2}
+                    y={y}
+                    width={Math.max(width - 4, 2)}
+                    height={Math.max(Math.abs(height), 3)}
+                    fill={fill}
+                    rx={2}
+                  />
                 );
               }}
             >
               {data.map((entry, index) => (
-                <Cell 
-                  key={`cell-${index}`} 
-                  fill={entry.close >= entry.open ? '#10b981' : '#ef4444'} 
-                />
+                <Cell key={`cell-${index}`} fill={entry.close >= entry.open ? '#10b981' : '#f43f5e'} />
               ))}
             </Bar>
           </ComposedChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Footer Details */}
-      <div className="pt-8 border-t border-white/5 flex justify-between items-center text-[11px] font-black uppercase tracking-[0.3em] text-slate-600">
-        <div className="flex gap-10">
-          <div className="flex flex-col gap-1.5">
-            <span className="opacity-40 text-[9px] font-black">Open Node</span>
-            <span className="text-white tracking-tight">₱{stats.open.toLocaleString()}</span>
+      <div className="pt-4 border-t border-slate-800/80 flex flex-wrap justify-between items-center gap-4 text-xs text-slate-400">
+        <div className="flex gap-8">
+          <div>
+            <span className="block text-slate-500">Session Open</span>
+            <span className="text-slate-200 font-mono font-medium tabular-nums">{formatCurrency(stats.open, countryInfo.code)}</span>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="opacity-40 text-[9px] font-black">Volume (24h)</span>
-            <span className="text-white tracking-tight font-mono">{stats.vol}</span>
+          <div>
+            <span className="block text-slate-500">24h Volume</span>
+            <span className="text-slate-200 font-mono font-medium tabular-nums">{stats.vol}</span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="opacity-40 text-[9px] font-black">Sync Frequency</span>
-          <span className="text-emerald-500/80 italic font-medium tracking-normal text-[10px] bg-emerald-500/5 px-2 py-0.5 rounded-md">Live every 1.8s</span>
+        <div className="text-right">
+          <span className="block text-slate-500">Refresh Rate</span>
+          <span className="text-emerald-400 font-medium">Real-time · 2.0s</span>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };

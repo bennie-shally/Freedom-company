@@ -8,18 +8,21 @@ import { doc, getDoc, addDoc, collection, serverTimestamp, updateDoc, increment 
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, CircleChevronUp, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { formatCurrency } from '../lib/utils';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { formatCurrency, cn } from '../lib/utils';
 import { SystemSettings } from '../types';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
+import { getCountryConfig } from '../lib/countries';
 
 export const WithdrawPage: React.FC = () => {
-  const { user, userData } = useAuth();
+  const { user, userData, userCountry, countryInfo } = useAuth();
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [amount, setAmount] = useState('');
+  const [selectedChannel, setSelectedChannel] = useState('');
   const [bankDetails, setBankDetails] = useState('');
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -32,55 +35,70 @@ export const WithdrawPage: React.FC = () => {
     fetchSettings();
   }, []);
 
-  const calculateTotal = () => {
-    const amt = Number(amount) || 0;
-    const feePercent = settings?.withdrawalFeePercent || 0;
-    const fee = (amt * feePercent) / 100;
-    return { fee, net: amt - fee };
-  };
+  useEffect(() => {
+    if (countryInfo.payoutChannels.length > 0 && !selectedChannel) {
+      setSelectedChannel(countryInfo.payoutChannels[0]);
+    }
+  }, [countryInfo, selectedChannel]);
 
-  const { fee, net } = calculateTotal();
+  const countryConfig = getCountryConfig(userCountry, settings);
+  const minWithdrawalAllowed = Math.max(50, countryConfig.minWithdrawal || 50);
+  const maxWithdrawalAllowed = countryConfig.maxWithdrawal || 100000;
+  const feePercent = countryConfig.withdrawalFeePercent ?? 5;
 
-    const handleWithdraw = async (e: React.FormEvent) => {
+  const amt = Number(amount) || 0;
+  const fee = (amt * feePercent) / 100;
+  const net = Math.max(0, amt - fee);
+
+  const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !userData || !amount || !bankDetails || !settings) return;
+    if (!user || !userData || !amount || !bankDetails) return;
+    setErrorMsg('');
 
     const withdrawAmt = Number(amount);
 
-    if (withdrawAmt < (settings.minWithdrawal || 500)) {
-       alert(`Minimum withdrawal is ${formatCurrency(settings.minWithdrawal || 500)}`);
-       return;
+    if (withdrawAmt < minWithdrawalAllowed) {
+      setErrorMsg(`Minimum withdrawal for ${countryInfo.name} is ${formatCurrency(minWithdrawalAllowed, countryInfo.code)}.`);
+      return;
+    }
+
+    if (withdrawAmt > maxWithdrawalAllowed) {
+      setErrorMsg(`Maximum withdrawal per request is ${formatCurrency(maxWithdrawalAllowed, countryInfo.code)}.`);
+      return;
     }
 
     if (withdrawAmt > userData.balance) {
-      alert('Insufficient balance.');
+      setErrorMsg('Insufficient balance for this withdrawal amount.');
       return;
     }
 
     setLoading(true);
     try {
-      // 1. Create withdrawal request
+      const formattedDetails = selectedChannel ? `[${selectedChannel}] ${bankDetails}` : bankDetails;
+
       await addDoc(collection(db, 'withdrawals'), {
         userId: user.uid,
         username: userData.username,
+        country: userCountry,
+        currency: countryInfo.currency,
         amount: withdrawAmt,
         fee,
         netAmount: net,
-        bankDetails,
+        bankDetails: formattedDetails,
         status: 'pending',
         createdAt: serverTimestamp(),
       });
 
-      // 2. Deduct from balance immediately
       await updateDoc(doc(db, 'users', user.uid), {
-        balance: increment(-withdrawAmt)
+        balance: increment(-withdrawAmt),
       });
 
       setStatus('success');
-      setTimeout(() => navigate('/dashboard'), 2000);
+      setTimeout(() => navigate('/dashboard'), 2200);
     } catch (err: any) {
       console.error('Withdrawal error:', err);
       handleFirestoreError(err, OperationType.WRITE, 'withdrawals');
+      setErrorMsg('Failed to submit withdrawal. Please check your details.');
       setStatus('error');
     } finally {
       setLoading(false);
@@ -89,81 +107,125 @@ export const WithdrawPage: React.FC = () => {
 
   if (status === 'success') {
     return (
-      <div className="p-6 h-[70vh] flex flex-col items-center justify-center text-center gap-6">
-        <div className="w-20 h-20 bg-brand-primary/10 rounded-full flex items-center justify-center text-brand-primary">
-          <CheckCircle2 className="w-12 h-12" />
+      <div className="p-6 h-[70vh] flex flex-col items-center justify-center text-center gap-4">
+        <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center justify-center text-emerald-400">
+          <CheckCircle2 className="w-9 h-9" />
         </div>
-        <h2 className="text-2xl font-bold">Request Sent!</h2>
-        <p className="text-gray-400">Your withdrawal is being processed. Funds will be sent to your account shortly.</p>
+        <h2 className="text-2xl font-display font-bold text-white">Withdrawal Requested</h2>
+        <p className="text-sm text-slate-400 max-w-md">
+          Your payout of {formatCurrency(net, countryInfo.code)} is queued for processing to your {selectedChannel || countryInfo.name} account.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-10 pb-32 pt-4 px-6 text-white overflow-hidden">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-           <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-           <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">Withdraw Funds</span>
+    <div className="max-w-3xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+          <span>{countryInfo.flag}</span>
+          <span>{countryInfo.name} Payouts</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono">{countryInfo.currency}</span>
         </div>
-        <h1 className="text-4xl font-black tracking-tighter uppercase italic tracking-widest">Withdraw <span className="text-blue-500">Money</span></h1>
-        <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.1em] leading-relaxed">
-          Request a withdrawal of your earnings. Funds will be sent directly to your GCash account.
+        <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">Withdraw Funds</h1>
+        <p className="text-sm text-slate-400">
+          Withdraw earnings directly to your local {countryInfo.name} payout channel in {countryInfo.currency}.
         </p>
       </div>
 
-      <div className="bg-[#121212] border border-white/5 rounded-[2.5rem] p-8 flex flex-col gap-4 relative overflow-hidden backdrop-blur-xl">
-        <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/10 blur-3xl rounded-full" />
-        <div className="flex flex-col gap-1 relative z-10">
-          <span className="text-[10px] text-slate-600 uppercase font-black tracking-[0.4em]">Available Balance</span>
-          <span className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mt-2">
-            {formatCurrency(userData?.balance || 0)}
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex items-center justify-between gap-4">
+        <div>
+          <span className="text-xs text-slate-400 block mb-1">Available {countryInfo.currency} Balance</span>
+          <span className="text-3xl sm:text-4xl font-mono font-bold text-white tabular-nums">
+            {formatCurrency(userData?.balance || 0, countryInfo.code)}
           </span>
+        </div>
+        <div className="text-right text-xs text-slate-400">
+          <span className="block">Fee: {feePercent}%</span>
+          <span className="block">Min: {formatCurrency(minWithdrawalAllowed, countryInfo.code)}</span>
         </div>
       </div>
 
-      <form onSubmit={handleWithdraw} className="flex flex-col gap-10">
-        <div className="space-y-4">
-          <label className="text-[9px] font-black uppercase text-slate-600 tracking-[0.3em] ml-2 italic">Withdraw Amount (PHP)</label>
-          <input
-            type="number"
-            required
-            placeholder="0.00"
-            className="w-full bg-white/5 border border-white/5 rounded-[1.5rem] p-8 text-white text-4xl font-black italic tracking-tighter placeholder:text-slate-800 outline-none focus:bg-white/10 transition-all shadow-inner"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <div className="flex justify-between px-4">
-            <span className="text-[8px] text-slate-600 font-black uppercase tracking-widest italic">Withdrawal Fee: {settings?.withdrawalFeePercent}%</span>
-            <span className="text-[8px] text-emerald-400 font-black uppercase tracking-widest italic">Net Received: {formatCurrency(net)}</span>
+      <form onSubmit={handleWithdraw} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-6">
+        {/* Preferred Channel Selector */}
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-slate-400 block">Payout Channel</label>
+          <div className="flex flex-wrap gap-2">
+            {countryInfo.payoutChannels.map((ch) => (
+              <button
+                key={ch}
+                type="button"
+                onClick={() => setSelectedChannel(ch)}
+                className={cn(
+                  'px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all',
+                  selectedChannel === ch
+                    ? 'bg-blue-600 border-blue-500 text-white'
+                    : 'bg-[#070B14] border-slate-800 text-slate-400 hover:text-white'
+                )}
+              >
+                {ch}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="space-y-4">
-          <label className="text-[9px] font-black uppercase text-slate-600 tracking-[0.3em] ml-2 italic">Your GCash Details</label>
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-slate-400 block">
+            Withdrawal Amount ({countryInfo.currency})
+          </label>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-mono font-bold text-blue-400">
+              {countryInfo.symbol}
+            </span>
+            <input
+              type="number"
+              required
+              placeholder={`${minWithdrawalAllowed}`}
+              className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-4 pl-12 pr-4 text-white text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-between text-xs pt-1">
+            <span className="text-slate-400">Fee ({feePercent}%): {formatCurrency(fee, countryInfo.code)}</span>
+            <span className="text-emerald-400 font-mono font-semibold tabular-nums">
+              Net Received: {formatCurrency(net, countryInfo.code)}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-slate-400 block">
+            Your {selectedChannel || countryInfo.name} Account Details
+          </label>
           <textarea
             required
-            placeholder="GCash Name & Number"
-            className="w-full bg-white/5 border border-white/5 rounded-[2rem] p-6 text-white text-sm font-bold placeholder:text-slate-800 outline-none focus:bg-white/10 transition-all h-32 resize-none leading-relaxed shadow-inner"
+            placeholder={countryInfo.withdrawPlaceholder}
+            className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl p-4 text-white text-sm outline-none h-28 resize-none leading-relaxed transition-colors placeholder:text-slate-500"
             value={bankDetails}
             onChange={(e) => setBankDetails(e.target.value)}
           />
         </div>
 
-        <div className="p-6 bg-[#121212] rounded-[2rem] border border-white/5 flex items-start gap-4">
-          <AlertCircle className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
-          <p className="text-[8px] text-slate-600 uppercase font-black leading-relaxed tracking-[0.2em]">
-            Min Withdrawal: {formatCurrency(settings?.minWithdrawal || 500)}<br/>
-            Processing Time: 1-24 hours<br/>
-            Status: Active
+        <div className="p-4 bg-[#070B14] rounded-xl border border-slate-800 flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Limits: {formatCurrency(minWithdrawalAllowed, countryInfo.code)} min – {formatCurrency(maxWithdrawalAllowed, countryInfo.code)} max · Processing time: 1–24 hours.
           </p>
         </div>
 
+        {errorMsg && (
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
+            {errorMsg}
+          </div>
+        )}
+
         <button
-          disabled={loading || !amount || !bankDetails || (Number(amount) > (userData?.balance || 0))}
-          className="w-full py-5 bg-white text-black font-black uppercase tracking-[0.2em] text-[10px] rounded-[1.5rem] shadow-[0_0_50px_rgba(255,255,255,0.1)] active:scale-[0.98] transition-all disabled:opacity-50"
+          disabled={loading || !amount || !bankDetails || Number(amount) > (userData?.balance || 0)}
+          className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
         >
-          {loading ? 'Processing...' : 'Request Withdrawal'}
+          {loading ? 'Submitting Request...' : 'Request Withdrawal'}
         </button>
       </form>
     </div>

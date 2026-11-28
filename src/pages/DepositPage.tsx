@@ -9,47 +9,46 @@ import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { uploadToCloudinary } from '../lib/cloudinary';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Copy, Upload, CheckCircle2, AlertCircle } from 'lucide-react';
-import { formatCurrency } from '../lib/utils';
+import { Copy, Upload, CheckCircle2, AlertCircle, Check, CreditCard } from 'lucide-react';
+import { formatCurrency, cn } from '../lib/utils';
 import { SystemSettings } from '../types';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { GcashLogo } from '../components/GcashLogo';
+import { getCountryConfig } from '../lib/countries';
 
 export const DepositPage: React.FC = () => {
-  const { user, userData } = useAuth();
+  const { user, userData, userCountry, countryInfo } = useAuth();
   const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [selectedMethodIdx, setSelectedMethodIdx] = useState(0);
   const [amount, setAmount] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-          const snap = await getDoc(doc(db, 'settings', 'global'));
-          if (snap.exists()) {
-            setSettings(snap.data() as SystemSettings);
-          } else {
-            // Fallback or default
-            setSettings({
-              gcashName: 'Freedom Admin',
-              gcashNumber: '09123456789',
-              withdrawalFeePercent: 10,
-              minWithdrawal: 1000,
-              maxWithdrawal: 100000,
-              referralBonus: 2000,
-              whatsappAdmin: 'https://wa.me/1234567890',
-              whatsappGroup: 'https://chat.whatsapp.com/...'
-            });
-          }
+        const snap = await getDoc(doc(db, 'settings', 'global'));
+        if (snap.exists()) {
+          setSettings(snap.data() as SystemSettings);
+        }
       } catch (err: any) {
-          handleFirestoreError(err, OperationType.GET, 'settings/global');
+        handleFirestoreError(err, OperationType.GET, 'settings/global');
       }
     };
     fetchSettings();
   }, []);
+
+  const countryConfig = getCountryConfig(userCountry, settings);
+  const activeMethods = countryConfig.paymentMethods.filter((m) => m.isActive);
+  const methodsToRender = activeMethods.length > 0 ? activeMethods : countryConfig.paymentMethods;
+  const activeMethod = methodsToRender[selectedMethodIdx] || methodsToRender[0];
+
+  // Firestore rules enforce amount >= 50
+  const minDepositAllowed = Math.max(50, countryConfig.minDeposit || 50);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
@@ -59,33 +58,45 @@ export const DepositPage: React.FC = () => {
     }
   };
 
-  const handleCopy = (text: string) => {
+  const handleCopy = (label: string, text: string) => {
     navigator.clipboard.writeText(text);
-    alert('Copied to clipboard!');
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !file || !user || !userData) return;
+    setErrorMsg('');
+
+    const numAmount = Number(amount);
+    if (numAmount < minDepositAllowed) {
+      setErrorMsg(`Minimum deposit for ${countryInfo.name} is ${formatCurrency(minDepositAllowed, countryInfo.code)}.`);
+      return;
+    }
 
     setLoading(true);
     try {
       const proofUrl = await uploadToCloudinary(file);
-      
+
       await addDoc(collection(db, 'deposits'), {
         userId: user.uid,
         username: userData.username,
-        amount: Number(amount),
+        country: userCountry,
+        currency: countryInfo.currency,
+        paymentMethod: activeMethod?.name || 'Local Transfer',
+        amount: numAmount,
         proofUrl,
         status: 'pending',
         createdAt: serverTimestamp(),
       });
 
       setStatus('success');
-      setTimeout(() => navigate('/dashboard'), 2000);
+      setTimeout(() => navigate('/dashboard'), 2200);
     } catch (err: any) {
       console.error('Deposit error:', err);
       handleFirestoreError(err, OperationType.WRITE, 'deposits');
+      setErrorMsg('Unable to submit deposit. Please verify your amount and receipt image.');
       setStatus('error');
     } finally {
       setLoading(false);
@@ -94,120 +105,181 @@ export const DepositPage: React.FC = () => {
 
   if (status === 'success') {
     return (
-      <div className="p-6 h-[70vh] flex flex-col items-center justify-center text-center gap-6">
-        <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center text-green-500">
-          <CheckCircle2 className="w-12 h-12" />
+      <div className="p-6 h-[70vh] flex flex-col items-center justify-center text-center gap-4">
+        <div className="w-16 h-16 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center justify-center text-emerald-400">
+          <CheckCircle2 className="w-9 h-9" />
         </div>
-        <h2 className="text-2xl font-bold">Deposit Submitted!</h2>
-        <p className="text-gray-400">Please wait for admin to verify your proof of payment. This usually takes 5-15 minutes.</p>
+        <h2 className="text-2xl font-display font-bold text-white">Deposit Submitted</h2>
+        <p className="text-sm text-slate-400 max-w-md">
+          Your {formatCurrency(Number(amount), countryInfo.code)} transfer via {activeMethod?.name} is awaiting verification. Funds are typically credited within 5–15 minutes.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-10 pb-32 pt-4 px-6 text-white overflow-hidden">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-           <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-           <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">Fund Your Account</span>
+    <div className="max-w-3xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+          <span>{countryInfo.flag}</span>
+          <span>{countryInfo.name} Deposit Gateway</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono">{countryInfo.currency}</span>
         </div>
-        <h1 className="text-4xl font-black tracking-tighter uppercase italic tracking-widest">Deposit <span className="text-blue-500">Money</span></h1>
-        <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.1em] leading-relaxed">
-          Send your payment via GCash. Your account will be updated within 15 minutes.
+        <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">Deposit Funds</h1>
+        <p className="text-sm text-slate-400">
+          Select an authorized {countryInfo.name} payment method below, send your transfer in {countryInfo.currency}, and upload your receipt.
         </p>
       </div>
 
-      {/* Step 1: Destination */}
-      <section className="flex flex-col gap-6">
-        <div className="flex items-center gap-3">
-           <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">01 / Payment Details</span>
-           <div className="h-px flex-1 bg-white/5" />
+      {/* Step 1: Country Payment Methods */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-300">01. Select Payment Method</h2>
+          <span className="text-xs text-slate-400">Min: {formatCurrency(minDepositAllowed, countryInfo.code)}</span>
         </div>
-        
-        <div className="bg-[#121212] border border-white/5 rounded-[2.5rem] p-8 space-y-8 backdrop-blur-xl group">
-          <div className="flex justify-between items-center">
-            <GcashLogo />
-            <span className="px-3 py-1 bg-blue-500/10 text-blue-400 rounded-lg text-[8px] font-black uppercase tracking-widest border border-blue-500/20">Active Gateway</span>
-          </div>
 
-          <div className="grid gap-4">
-            <div className="bg-white/5 p-5 rounded-2xl border border-white/5 flex items-center justify-between group active:scale-95 transition-all">
-              <div className="space-y-1">
-                <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Wallet Number</p>
-                <p className="text-lg font-black text-white italic tracking-tighter">{settings?.gcashNumber}</p>
-              </div>
-              <button onClick={() => handleCopy(settings?.gcashNumber || '')} className="p-3 bg-white/5 text-blue-400 rounded-xl hover:bg-white/10 transition-colors">
-                <Copy className="w-5 h-5" />
+        {methodsToRender.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {methodsToRender.map((method, idx) => (
+              <button
+                key={method.id}
+                type="button"
+                onClick={() => setSelectedMethodIdx(idx)}
+                className={cn(
+                  'px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-2',
+                  selectedMethodIdx === idx
+                    ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20'
+                    : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
+                )}
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>{method.name}</span>
               </button>
-            </div>
-            
-            <div className="bg-white/5 p-5 rounded-2xl border border-white/5 flex items-center justify-between group active:scale-95 transition-all">
-              <div className="space-y-1">
-                <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Account Holder</p>
-                <p className="text-lg font-black text-white italic tracking-tighter">{settings?.gcashName}</p>
-              </div>
-              <button onClick={() => handleCopy(settings?.gcashName || '')} className="p-3 bg-white/5 text-blue-400 rounded-xl hover:bg-white/10 transition-colors">
-                <Copy className="w-5 h-5" />
-              </button>
-            </div>
+            ))}
           </div>
-        </div>
+        )}
+
+        {activeMethod && (
+          <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <p className="text-base font-bold text-white">{activeMethod.name}</p>
+                {activeMethod.bankOrNetwork && (
+                  <p className="text-xs text-blue-400 font-medium mt-0.5">{activeMethod.bankOrNetwork}</p>
+                )}
+              </div>
+              <span className="text-xs font-semibold text-emerald-400">Active Gateway</span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="bg-[#070B14] p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-slate-400 mb-0.5">Account / Wallet / IBAN</p>
+                  <p className="text-sm font-mono font-bold text-white truncate">{activeMethod.accountNumber}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('number', activeMethod.accountNumber)}
+                  className="p-2.5 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
+                  title="Copy account number"
+                >
+                  {copiedField === 'number' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <div className="bg-[#070B14] p-4 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-slate-400 mb-0.5">Account Holder</p>
+                  <p className="text-sm font-bold text-white truncate">{activeMethod.accountName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('name', activeMethod.accountName)}
+                  className="p-2.5 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg transition-colors shrink-0"
+                  title="Copy account name"
+                >
+                  {copiedField === 'name' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {activeMethod.instructions && (
+              <p className="text-xs text-slate-400 leading-relaxed">{activeMethod.instructions}</p>
+            )}
+          </div>
+        )}
       </section>
 
-      {/* Step 2: Verification */}
-      <section className="flex flex-col gap-6">
-        <div className="flex items-center gap-3">
-           <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">02 / Proof of Payment</span>
-           <div className="h-px flex-1 bg-white/5" />
-        </div>
+      {/* Step 2: Verification Form */}
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold text-slate-300">02. Transfer Proof & Amount</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
-          <div className="space-y-3">
-            <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest ml-2 italic">Transfer Amount (PHP)</label>
-            <input
-              type="number"
-              required
-              min="500"
-              placeholder="0.00"
-              className="w-full bg-white/5 border border-white/5 rounded-[1.5rem] p-6 text-white text-3xl font-black italic tracking-tighter placeholder:text-slate-800 outline-none focus:bg-white/10 transition-all shadow-inner"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+        <form onSubmit={handleSubmit} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-6">
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-slate-400 block">
+              Transfer Amount ({countryInfo.currency})
+            </label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-mono font-bold text-blue-400">
+                {countryInfo.symbol}
+              </span>
+              <input
+                type="number"
+                required
+                min={minDepositAllowed}
+                placeholder={`${minDepositAllowed}`}
+                className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-4 pl-12 pr-4 text-white text-2xl font-mono font-bold outline-none tabular-nums transition-colors"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
           </div>
 
-          <div className="space-y-3">
-            <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest ml-2 italic">Upload Receipt</label>
-            <label className="relative h-64 bg-white/5 border-2 border-dashed border-white/10 rounded-[2.5rem] flex flex-col items-center justify-center overflow-hidden cursor-pointer hover:bg-white/10 transition-all group">
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-slate-400 block">Payment Receipt Screenshot</label>
+            <label className="relative h-56 bg-[#070B14] border-2 border-dashed border-slate-700 hover:border-blue-500/60 rounded-2xl flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all group">
               {preview ? (
-                <img src={preview} alt="Receipt preview" className="w-full h-full object-cover" />
+                <img src={preview} alt="Receipt preview" className="w-full h-full object-contain p-2" />
               ) : (
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 rounded-[2rem] bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:scale-110 transition-transform shadow-[0_0_30px_rgba(59,130,246,0.1)]">
-                    <Upload className="w-8 h-8" />
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
+                    <Upload className="w-6 h-6" />
                   </div>
-                  <span className="text-[9px] text-slate-500 font-black uppercase tracking-[0.2em]">Select Receipt Image</span>
+                  <span className="text-xs text-slate-400 font-medium">Click to upload receipt image</span>
                 </div>
               )}
               <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} required />
             </label>
           </div>
 
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
+              {errorMsg}
+            </div>
+          )}
+
           <button
             disabled={loading || !amount || !file}
-            className="w-full py-5 bg-white text-black font-black uppercase tracking-[0.2em] text-[10px] rounded-[1.5rem] shadow-[0_0_50px_rgba(255,255,255,0.1)] active:scale-95 transition-all disabled:opacity-50"
+            className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all disabled:opacity-50"
           >
-            {loading ? 'Processing...' : 'Confirm Deposit'}
+            {loading ? 'Uploading & Submitting...' : `Submit ${countryInfo.currency} Deposit`}
           </button>
         </form>
       </section>
 
-      {/* Support Entry */}
-      <div className="flex items-center justify-between p-6 bg-slate-900/40 rounded-[2rem] border border-white/5">
-        <div className="flex items-center gap-4">
-          <AlertCircle className="w-5 h-5 text-slate-500" />
-          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Need Help?</span>
+      <div className="flex items-center justify-between p-5 bg-[#0E1525] rounded-2xl border border-slate-800">
+        <div className="flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-slate-400" />
+          <span className="text-xs text-slate-300 font-medium">Need help with your {countryInfo.name} transfer?</span>
         </div>
-        <a href={settings?.whatsappAdmin} className="text-[10px] text-blue-400 font-black uppercase tracking-[0.2em] px-4 py-2 bg-blue-400/10 rounded-full border border-blue-400/20">Contact Support</a>
+        <button
+          type="button"
+          onClick={() => navigate('/chat')}
+          className="text-xs text-blue-400 hover:text-blue-300 font-semibold"
+        >
+          Open Live Support
+        </button>
       </div>
     </div>
   );

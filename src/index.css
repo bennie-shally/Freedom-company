@@ -1,53 +1,87 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  
-  --color-brand-primary: #3B82F6; /* Blue-500 */
-  --color-brand-accent: #10B981;  /* Emerald-500 */
-  --color-brand-dark: #0F172A;    /* Slate-900 */
-  --color-brand-muted: #1E293B;   /* Slate-800 */
+
+  --color-brand-primary: #3B82F6;
+  --color-brand-accent: #10B981;
+  --color-brand-gold: #F59E0B;
+  --color-brand-dark: #070B14;
+  --color-brand-surface: #0E1525;
+  --color-brand-muted: #131C31;
 }
 
 @layer base {
   body {
-    @apply bg-[#0F172A] text-slate-100 font-sans overflow-x-hidden;
+    @apply bg-[#070B14] text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-blue-500/30 selection:text-white;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
   }
 }
 
 @layer components {
-  .glass-panel {
-    @apply backdrop-blur-xl bg-white/10 border border-white/20 shadow-xl;
+  .surface-card {
+    @apply bg-[#0E1525]/90 border border-slate-800/80 backdrop-blur-xl shadow-xl;
   }
-  
+
+  .surface-elevated {
+    @apply bg-[#131C31]/90 border border-slate-700/60 backdrop-blur-xl shadow-2xl;
+  }
+
+  .glass-panel {
+    @apply backdrop-blur-xl bg-[#0E1525]/85 border border-white/10 shadow-xl;
+  }
+
   .glass-card {
-    @apply backdrop-blur-lg bg-slate-800/40 border border-white/5 shadow-lg;
+    @apply backdrop-blur-lg bg-[#131C31]/75 border border-white/10 shadow-lg;
   }
 }
 
-/* Decorative Blobs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Atmospheric Ambient Glows */
 .blob-blue {
-  @apply absolute w-64 h-64 bg-blue-600/20 blur-[100px] rounded-full -z-10;
+  @apply absolute w-80 h-80 bg-blue-600/15 blur-[120px] rounded-full -z-10 pointer-events-none;
 }
 
 .blob-emerald {
-  @apply absolute w-64 h-64 bg-emerald-600/20 blur-[80px] rounded-full -z-10;
+  @apply absolute w-72 h-72 bg-emerald-500/12 blur-[110px] rounded-full -z-10 pointer-events-none;
 }
 
-/* Custom scrollbar for a cleaner mobile feel */
+/* Hide scrollbars cleanly where horizontal chips scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
-  width: 0px;
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #070B14;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 9999px;
 }
 
-/* Animations */
 @keyframes slideUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
 
 .animate-slide-up {
-  animation: slideUp 0.3s ease-out forwards;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

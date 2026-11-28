@@ -9,239 +9,312 @@ import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency } from '../lib/utils';
 import { motion } from 'motion/react';
-import { Shield, ArrowRight, Wallet, Info } from 'lucide-react';
+import { Shield, ArrowRight, Info, AlertCircle, Clock, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { InvestmentPlan } from '../types';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 
 export const PlansPage: React.FC = () => {
-  const { userData, user } = useAuth();
+  const { userData, user, userCountry, countryInfo } = useAuth();
   const [plans, setPlans] = useState<InvestmentPlan[]>([]);
   const [amounts, setAmounts] = useState<{ [key: string]: number }>({});
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
+  const [feedback, setFeedback] = useState<{ type: 'error' | 'info'; message: string; actionLabel?: string; actionPath?: string } | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Optionally fetch dynamic plans from admin settings
     const fetchPlans = async () => {
+      setFetching(true);
       try {
-          const snap = await getDocs(collection(db, 'investment_plans'));
-          if (!snap.empty) {
-            const fetchedPlans = snap.docs.map(doc => {
-              const data = doc.data();
-              return { 
-                id: doc.id, 
-                ...data,
-                // Ensure compatibility with different property names
-                profitAmount: data.profitAmount || (data.minAmount * (data.profitPercent || 0) / 100) || 0 
-              } as InvestmentPlan;
-            });
-            // Client-side sorting: sort by createdAt ascending, fallback to minAmount ascending
-            const sortedPlans = [...fetchedPlans].sort((a: any, b: any) => {
-              const timeA = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.createdAt).getTime()) : 0;
-              const timeB = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.createdAt).getTime()) : 0;
-              if (timeA !== timeB) {
-                return timeA - timeB;
-              }
-              return (a.minAmount || 0) - (b.minAmount || 0);
-            });
-            setPlans(sortedPlans);
-            
-            // Initialize default amounts
-            const initialAmounts: { [key: string]: number } = {};
-            sortedPlans.forEach(p => {
-              initialAmounts[p.id] = p.minAmount;
-            });
-            setAmounts(initialAmounts);
-          } else {
-            setPlans([]); // Ensure empty array if no plans found
-          }
+        const snap = await getDocs(collection(db, 'investment_plans'));
+        if (!snap.empty) {
+          const allPlans = snap.docs.map((docSnap) => {
+            const data = docSnap.data();
+            return {
+              id: docSnap.id,
+              ...data,
+              profitAmount: data.profitAmount || (data.minAmount * (data.profitPercent || 0)) / 100 || 0,
+            } as InvestmentPlan;
+          });
+
+          // Filter plans configured for the user's country (or universal 'ALL', or legacy un-tagged plans for PH)
+          const countryPlans = allPlans.filter((p) => {
+            if (p.country === userCountry) return true;
+            if (p.country === 'ALL') return true;
+            if (!p.country && userCountry === 'PH') return true;
+            return false;
+          });
+
+          const sortedPlans = [...countryPlans].sort((a, b) => {
+            const timeA = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.createdAt).getTime()) : 0;
+            const timeB = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.createdAt).getTime()) : 0;
+            if (timeA !== timeB) return timeA - timeB;
+            return (a.minAmount || 0) - (b.minAmount || 0);
+          });
+
+          setPlans(sortedPlans);
+
+          const initialAmounts: { [key: string]: number } = {};
+          sortedPlans.forEach((p) => {
+            initialAmounts[p.id] = p.minAmount;
+          });
+          setAmounts(initialAmounts);
+        } else {
+          setPlans([]);
+        }
       } catch (err: any) {
-          handleFirestoreError(err, OperationType.LIST, 'investment_plans');
+        handleFirestoreError(err, OperationType.LIST, 'investment_plans');
+      } finally {
+        setFetching(false);
       }
     };
     fetchPlans();
-  }, []);
+  }, [userCountry]);
 
   const handleInvest = async (plan: InvestmentPlan) => {
     if (!userData || !user) return;
-    
+    setFeedback(null);
+
     const amount = amounts[plan.id] || plan.minAmount;
 
     if (amount < plan.minAmount) {
-      alert(`Minimum investment for this plan is ${formatCurrency(plan.minAmount)}.`);
+      setFeedback({
+        type: 'error',
+        message: `Minimum investment for ${plan.name} is ${formatCurrency(plan.minAmount, countryInfo.code)}.`,
+      });
       return;
     }
 
     if (amount > plan.maxAmount) {
-      alert(`Maximum investment for this plan is ${formatCurrency(plan.maxAmount)}.`);
+      setFeedback({
+        type: 'error',
+        message: `Maximum investment for ${plan.name} is ${formatCurrency(plan.maxAmount, countryInfo.code)}.`,
+      });
       return;
     }
 
     if (userData.balance < amount) {
-      alert(`Insufficient balance. Your balance is ${formatCurrency(userData.balance)}.`);
-      navigate('/deposit');
+      setFeedback({
+        type: 'error',
+        message: `Insufficient balance (${formatCurrency(userData.balance, countryInfo.code)}). Please deposit funds first.`,
+        actionLabel: 'Go to Deposit',
+        actionPath: '/deposit',
+      });
       return;
     }
 
     setLoading(true);
     try {
-      // PROPORTIONAL PROFIT CALCULATION
-      // (amount / plan.minAmount) * plan.profitAmount
-      const ratio = amount / plan.minAmount;
+      const ratio = amount / (plan.minAmount || 1);
       const profit = Math.floor((plan.profitAmount || 0) * ratio);
       const totalReturn = amount + profit;
       const startedAt = new Date();
-      
+
       let durationMs = 0;
       if (plan.durationHours) durationMs = plan.durationHours * 60 * 60 * 1000;
       else if (plan.durationDays) durationMs = plan.durationDays * 24 * 60 * 60 * 1000;
-      
+
       const endsAt = new Date(startedAt.getTime() + durationMs);
 
-      // Create investment record
       await addDoc(collection(db, 'investments'), {
         userId: user.uid,
         planName: plan.name,
+        country: userCountry,
+        currency: countryInfo.currency,
         amount,
         profit: isNaN(profit) ? 0 : profit,
         totalReturn: isNaN(totalReturn) ? 0 : totalReturn,
         startedAt: serverTimestamp(),
-        createdAt: serverTimestamp(), // Added for consistency in history
-        endsAt: endsAt,
+        createdAt: serverTimestamp(),
+        endsAt,
         status: 'running',
       });
 
-      // Deduct from balance
       await updateDoc(doc(db, 'users', user.uid), {
-        balance: increment(-amount)
+        balance: increment(-amount),
       });
 
       navigate('/dashboard');
     } catch (err: any) {
       console.error('Investment error:', err);
       handleFirestoreError(err, OperationType.WRITE, 'investments');
-      alert('Failed to process investment. Please try again.');
+      setFeedback({ type: 'error', message: 'Failed to process investment. Please try again.' });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-10 pb-32 pt-4 px-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-           <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-           <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">Available Plans</span>
+    <div className="max-w-5xl mx-auto flex flex-col gap-8 pb-20 pt-6 px-4 sm:px-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
+            <span>{countryInfo.flag}</span>
+            <span>{countryInfo.name} Plans</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono">{countryInfo.currency}</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-display font-bold text-white tracking-tight">
+            Investment Plans
+          </h1>
+          <p className="text-sm text-slate-400 max-w-xl">
+            Select a plan configured for {countryInfo.name}. Profit scales proportionally with your chosen investment amount.
+          </p>
         </div>
-        <h1 className="text-4xl font-black tracking-tighter uppercase italic tracking-widest">Investment <span className="text-blue-500">Plans</span></h1>
-        <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.1em] leading-relaxed">
-          Choose a plan that fits your budget. Your earnings are guaranteed and secure.
-        </p>
+
+        <div className="bg-[#0E1525] border border-slate-800 px-4 py-3 rounded-xl flex items-center gap-3 self-start sm:self-auto">
+          <Wallet className="w-4 h-4 text-blue-400" />
+          <div>
+            <p className="text-[11px] text-slate-400">Available Wallet</p>
+            <p className="text-sm font-mono font-bold text-white tabular-nums">
+              {formatCurrency(userData?.balance || 0, countryInfo.code)}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {plans.map((plan) => (
-          <motion.div
-            key={plan.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="group relative overflow-hidden rounded-[2rem] bg-[#121212] border border-white/5 backdrop-blur-xl p-6 transition-all hover:border-blue-500/30 active:scale-[0.99] flex flex-col gap-6"
+      {feedback && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-rose-300 text-sm">
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+            <span>{feedback.message}</span>
+          </div>
+          {feedback.actionPath && (
+            <button
+              onClick={() => navigate(feedback.actionPath!)}
+              className="px-4 py-2 bg-white text-slate-950 text-xs font-semibold rounded-lg hover:bg-slate-100 transition-colors"
+            >
+              {feedback.actionLabel}
+            </button>
+          )}
+        </div>
+      )}
+
+      {fetching ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-72 rounded-2xl bg-[#0E1525] border border-slate-800 animate-pulse" />
+          ))}
+        </div>
+      ) : plans.length === 0 ? (
+        <div className="bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl p-12 text-center flex flex-col items-center gap-4">
+          <Shield className="w-10 h-10 text-slate-500" />
+          <div className="space-y-1 max-w-md">
+            <h3 className="text-base font-bold text-white">
+              No Active Plans for {countryInfo.name} ({countryInfo.currency}) Yet
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              The administrator has not published regional plans for {countryInfo.name} yet. Please check back shortly or contact support for assistance.
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('/chat')}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl transition-colors"
           >
-            {/* Header: Name & Badge */}
-            <div className="flex justify-between items-start">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-2xl font-black text-white italic tracking-tighter uppercase leading-none">{plan.name}</h3>
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                </div>
-                <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-blue-500/70">
-                  <Shield className="w-3 h-3" />
-                  Verified Asset
-                </div>
-              </div>
-              <div className="bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-lg text-blue-400 text-[10px] font-black uppercase tracking-widest">
-                {plan.durationHours || (plan.durationDays ? plan.durationDays * 24 : 8)}H Term
-              </div>
-            </div>
-
-            {/* Profit & Stats */}
-            <div className="flex justify-between items-center py-5 border-y border-white/5">
-              <div className="flex flex-col gap-1">
-                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Potential ROI</span>
-                <div className="text-xl sm:text-2xl font-black text-white tracking-tighter leading-none whitespace-nowrap">
-                  <span className="text-blue-500 mr-0.5">+</span>{formatCurrency(Math.floor(((amounts[plan.id] || plan.minAmount) / plan.minAmount) * (plan.profitAmount || 0)))}
-                </div>
-              </div>
-              <div className="text-right flex flex-col gap-1">
-                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Policy Limit</span>
-                <div className="text-xs font-black text-white/70 uppercase tracking-tight">Max {formatCurrency(plan.maxAmount)}</div>
-              </div>
-            </div>
-
-            {/* Amount Input Section */}
-            <div className="space-y-5">
-              <div className="relative group/input">
-                <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none pb-0.5">
-                  <span className="text-2xl font-black text-blue-500 shadow-blue-500/20">₱</span>
-                </div>
-                <input 
-                  type="number"
-                  value={amounts[plan.id] || ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setAmounts({ ...amounts, [plan.id]: val });
-                  }}
-                  placeholder={`Min Amount: ${plan.minAmount}`}
-                  className="w-full bg-white/5 border border-white/5 rounded-[1.25rem] py-5 pl-12 pr-5 text-2xl font-black text-white outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all placeholder:text-white/5"
-                />
-                <div className="flex justify-between items-center mt-3 px-2">
-                  <button 
-                    onClick={() => setAmounts({...amounts, [plan.id]: plan.minAmount})}
-                    className="text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-white transition-colors py-1 underline underline-offset-4 decoration-blue-500/30"
-                  >
-                    Set Minimum
-                  </button>
-                  <button 
-                    onClick={() => setAmounts({...amounts, [plan.id]: Math.min(userData?.balance || 0, plan.maxAmount)})}
-                    className="text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-white transition-colors py-1 underline underline-offset-4 decoration-blue-500/30"
-                  >
-                    Max Available
-                  </button>
-                </div>
-              </div>
-
-              <button
-                onClick={() => handleInvest(plan)}
-                disabled={loading}
-                className="w-full py-6 bg-white text-black rounded-[1.25rem] font-black uppercase tracking-[0.25em] text-[11px] shadow-[0_15px_40px_-15px_rgba(255,255,255,0.3)] active:scale-95 transition-all flex items-center justify-center gap-3 hover:bg-white/90 disabled:opacity-50"
-              >
-                Capitalize Plan
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Background Grain/Effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none opacity-50" />
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="bg-slate-900/40 rounded-3xl p-6 border border-white/5 flex gap-4">
-        <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center shrink-0">
-          <Info className="w-5 h-5 text-slate-500" />
+            Message Support
+          </button>
         </div>
-        <p className="text-[9px] text-slate-500 leading-relaxed uppercase tracking-widest font-black">
-          Automatic payout: Your profit is credited to your balance after the plan duration ends. Terms & conditions apply.
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {plans.map((plan) => {
+            const currentAmt = amounts[plan.id] || plan.minAmount;
+            const projectedProfit = Math.floor((currentAmt / (plan.minAmount || 1)) * (plan.profitAmount || 0));
+            const durationHours = plan.durationHours || (plan.durationDays ? plan.durationDays * 24 : 8);
+
+            return (
+              <motion.div
+                key={plan.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-2xl bg-[#0E1525] border border-slate-800 hover:border-blue-500/40 p-6 transition-all flex flex-col gap-6 shadow-xl"
+              >
+                <div className="flex justify-between items-start gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
+                      <Shield className="w-3.5 h-3.5" />
+                      <span>{countryInfo.flag} {countryInfo.currency} Plan</span>
+                    </div>
+                    <h3 className="text-xl font-display font-bold text-white tracking-tight">{plan.name}</h3>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 text-xs font-mono font-semibold text-slate-200 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg shrink-0">
+                    <Clock className="w-3.5 h-3.5 text-blue-400" />
+                    <span>{durationHours}H Term</span>
+                  </div>
+                </div>
+
+                {/* Profit & Limits */}
+                <div className="grid grid-cols-2 gap-4 py-4 border-y border-slate-800">
+                  <div>
+                    <span className="text-xs text-slate-400 block mb-1">Projected Profit</span>
+                    <span className="text-xl sm:text-2xl font-mono font-bold text-emerald-400 tabular-nums">
+                      +{formatCurrency(projectedProfit, countryInfo.code)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs text-slate-400 block mb-1">Allowed Range</span>
+                    <span className="text-xs sm:text-sm font-mono font-semibold text-slate-200 tabular-nums">
+                      {formatCurrency(plan.minAmount, countryInfo.code)} – {formatCurrency(plan.maxAmount, countryInfo.code)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Amount Input */}
+                <div className="space-y-3">
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                      <span className="text-lg font-mono font-bold text-blue-400">{countryInfo.symbol}</span>
+                    </div>
+                    <input
+                      type="number"
+                      value={amounts[plan.id] ?? ''}
+                      onChange={(e) => setAmounts({ ...amounts, [plan.id]: Number(e.target.value) })}
+                      placeholder={`Min: ${plan.minAmount}`}
+                      className="w-full bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl py-3.5 pl-12 pr-4 text-lg font-mono font-bold text-white outline-none tabular-nums transition-colors"
+                    />
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setAmounts({ ...amounts, [plan.id]: plan.minAmount })}
+                      className="text-slate-400 hover:text-white underline underline-offset-4 decoration-slate-700 transition-colors"
+                    >
+                      Use Minimum ({formatCurrency(plan.minAmount, countryInfo.code)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAmounts({ ...amounts, [plan.id]: Math.min(userData?.balance || 0, plan.maxAmount) })}
+                      className="text-slate-400 hover:text-white underline underline-offset-4 decoration-slate-700 transition-colors"
+                    >
+                      Max Available
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => handleInvest(plan)}
+                  disabled={loading}
+                  className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-600/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <span>Invest Now</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="bg-[#0E1525] rounded-2xl p-5 border border-slate-800/80 flex items-center gap-4">
+        <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 text-blue-400">
+          <Info className="w-5 h-5" />
+        </div>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          Automated Settlement: Your principal and earned profit are credited directly to your {countryInfo.currency} wallet when the plan duration finishes.
         </p>
       </div>
     </div>
   );
 };
-
-const DetailItem = ({ label, value }: { label: string, value: string }) => (
-  <div className="flex flex-col gap-1">
-    <span className="text-[9px] uppercase font-black text-slate-500 tracking-[0.2em]">{label}</span>
-    <span className="text-base font-black text-white">{value}</span>
-  </div>
-);

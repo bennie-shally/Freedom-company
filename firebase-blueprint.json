@@ -8,15 +8,36 @@
         "uid": { "type": "string" },
         "username": { "type": "string" },
         "email": { "type": "string" },
-        "balance": { "type": "number", "description": "Current available balance in PHP" },
+        "country": { "type": "string", "enum": ["US", "PH", "EU", "GB", "CA", "AU", "NG", "AE"] },
+        "currency": { "type": "string" },
+        "balance": { "type": "number", "description": "Current available balance in user currency" },
         "totalEarnings": { "type": "number" },
         "referralCode": { "type": "string" },
-        "referredBy": { "type": "string", "description": "UID of the referrer" },
+        "referredBy": { "type": "string", "description": "Referral code of the referrer" },
+        "referredByUid": { "type": "string", "description": "UID of the referrer" },
         "role": { "type": "string", "enum": ["user", "admin"] },
         "fcmToken": { "type": "string", "description": "FCM device token for push notifications" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "username", "balance", "role"]
+    },
+    "InvestmentPlan": {
+      "title": "InvestmentPlan",
+      "description": "Regional or universal investment plan definitions configured by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
+        "minAmount": { "type": "number" },
+        "maxAmount": { "type": "number" },
+        "profitAmount": { "type": "number" },
+        "durationHours": { "type": "number" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "minAmount", "maxAmount", "profitAmount", "durationHours"]
     },
     "Investment": {
       "title": "Investment",
@@ -26,6 +47,8 @@
         "id": { "type": "string" },
         "userId": { "type": "string" },
         "planName": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
         "amount": { "type": "number" },
         "profit": { "type": "number" },
         "totalReturn": { "type": "number" },
@@ -43,6 +66,9 @@
         "id": { "type": "string" },
         "userId": { "type": "string" },
         "username": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
+        "paymentMethod": { "type": "string" },
         "amount": { "type": "number" },
         "proofUrl": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
@@ -59,6 +85,8 @@
         "id": { "type": "string" },
         "userId": { "type": "string" },
         "username": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
         "amount": { "type": "number" },
         "fee": { "type": "number" },
         "netAmount": { "type": "number" },
@@ -89,6 +117,8 @@
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
         "fullName": { "type": "string" },
         "phoneNumber": { "type": "string" },
         "email": { "type": "string" },
@@ -104,7 +134,7 @@
     },
     "SystemSettings": {
       "title": "SystemSettings",
-      "description": "Global configuration",
+      "description": "Global and per-country configuration",
       "type": "object",
       "properties": {
         "gcashName": { "type": "string" },
@@ -114,17 +144,19 @@
         "maxWithdrawal": { "type": "number" },
         "referralBonus": { "type": "number" },
         "whatsappAdmin": { "type": "string" },
-        "whatsappGroup": { "type": "string" }
+        "whatsappGroup": { "type": "string" },
+        "countryConfigs": { "type": "object", "description": "Map of CountryCode to payment methods, fees, and limits" }
       }
     }
   },
   "firestore": {
     "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/investment_plans/{planId}": { "schema": "InvestmentPlan", "description": "Investment plans by country" },
     "/investments/{investmentId}": { "schema": "Investment", "description": "User investments" },
     "/deposits/{depositId}": { "schema": "Deposit", "description": "Deposit requests" },
     "/withdrawals/{withdrawalId}": { "schema": "Withdrawal", "description": "Withdrawal requests" },
     "/chats/{chatId}/messages/{messageId}": { "schema": "ChatMessage", "description": "Chat messages" },
     "/loanApplications/{loanId}": { "schema": "LoanApplication", "description": "Loan applications" },
-    "/settings/global": { "schema": "SystemSettings", "description": "System wide settings" }
+    "/settings/global": { "schema": "SystemSettings", "description": "System wide and regional settings" }
   }
 }

@@ -4,16 +4,17 @@
  */
 
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {ArrowLeft, Send, User, Phone, Mail, MapPin, Building, CreditCard, Wallet, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Send, User, Phone, Mail, MapPin, Building, CreditCard, Wallet, AlertCircle } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { formatCurrency, cn } from '../lib/utils';
+import { useAuth } from '../contexts/AuthContext';
 
 export const LoanApplicationPage: React.FC = () => {
   const { amount } = useParams();
   const navigate = useNavigate();
+  const { userCountry, countryInfo } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +31,7 @@ export const LoanApplicationPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth.currentUser) {
-      setError('You must be logged in to apply');
+      setError('You must be signed in to apply.');
       return;
     }
 
@@ -40,6 +41,8 @@ export const LoanApplicationPage: React.FC = () => {
     try {
       const loanData = {
         userId: auth.currentUser.uid,
+        country: userCountry,
+        currency: countryInfo.currency,
         ...formData,
         monthlyIncome: parseFloat(formData.monthlyIncome),
         amountRequested: parseFloat(amount || '0'),
@@ -48,98 +51,88 @@ export const LoanApplicationPage: React.FC = () => {
       };
 
       const docRef = await addDoc(collection(db, 'loanApplications'), loanData);
-      
-      // Navigate to processing page with ID
       navigate(`/loans/processing/${docRef.id}`);
     } catch (err) {
       console.error(err);
-      setError('Failed to submit application. Please try again.');
+      setError('Failed to submit application. Please verify all fields and try again.');
       setLoading(false);
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   return (
-    <div className="flex flex-col gap-10 pb-24 relative min-h-screen pt-8">
-      {/* Header */}
-      <div className="px-6 flex items-center justify-between">
-        <button 
+    <div className="max-w-2xl mx-auto flex flex-col gap-8 pb-24 pt-6 px-4 sm:px-6 text-white">
+      <div className="flex items-center justify-between gap-4">
+        <button
           onClick={() => navigate('/loans')}
-          className="w-12 h-12 rounded-full bg-slate-800/50 border border-white/5 flex items-center justify-center text-white hover:bg-slate-700 transition-colors"
+          className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+          aria-label="Back to Loans"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="text-right">
-          <h1 className="text-2xl font-black text-white italic tracking-tighter uppercase">Loan Application</h1>
-          <p className="text-[10px] text-blue-400 font-black uppercase tracking-[0.2em]">{formatCurrency(parseFloat(amount || '0'))}</p>
+          <h1 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">Loan Application</h1>
+          <p className="text-sm font-mono font-semibold text-blue-400 tabular-nums">
+            {countryInfo.flag} {formatCurrency(parseFloat(amount || '0'), countryInfo.code)}
+          </p>
         </div>
       </div>
 
-      <section className="px-6">
-        <div className="glass-panel rounded-[2.5rem] border border-white/10 p-8 bg-slate-900/50 relative overflow-hidden">
-          {/* Form Header */}
-          <div className="mb-10">
-            <h2 className="text-xl font-black text-white uppercase tracking-widest mb-2">Personal Details</h2>
-            <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Ensure all information is accurate</p>
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-white">Applicant Information</h2>
+          <p className="text-xs text-slate-400">Ensure your {countryInfo.name} banking and contact information is accurate.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {error && (
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-400 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <InputGroup label="Full Name" name="fullName" value={formData.fullName} onChange={handleInputChange} icon={<User />} placeholder={countryInfo.sampleName} required />
+            <InputGroup label="Phone Number" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} icon={<Phone />} placeholder={countryInfo.phonePlaceholder} required />
+            <InputGroup label="Email Address" name="email" value={formData.email} onChange={handleInputChange} icon={<Mail />} placeholder={countryInfo.sampleEmail} type="email" required />
+            <InputGroup label="Residential Address" name="address" value={formData.address} onChange={handleInputChange} icon={<MapPin />} placeholder={`City, ${countryInfo.name}`} required />
+
+            <div className="pt-4 border-t border-slate-800 space-y-4">
+              <h3 className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
+                {countryInfo.name} Banking Details
+              </h3>
+              <InputGroup label="Bank / Payout Channel" name="bankName" value={formData.bankName} onChange={handleInputChange} icon={<Building />} placeholder={countryInfo.loanBankPlaceholder} required />
+              <InputGroup label="Account Number / IBAN / Tag" name="accountNumber" value={formData.accountNumber} onChange={handleInputChange} icon={<CreditCard />} placeholder="Account or Wallet identifier" required />
+              <InputGroup label={`Monthly Income (${countryInfo.currency})`} name="monthlyIncome" value={formData.monthlyIncome} onChange={handleInputChange} icon={<Wallet />} placeholder={`${countryInfo.defaultMinDeposit * 10}`} type="number" required />
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-xs font-bold uppercase tracking-tight">
-                <AlertCircle className="w-5 h-5" />
-                {error}
-              </div>
+          <button
+            disabled={loading}
+            className={cn(
+              'w-full py-4 mt-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all',
+              loading ? 'bg-slate-800 text-slate-400' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20'
             )}
-
-            <div className="space-y-4">
-              <InputGroup label="Full Name" name="fullName" value={formData.fullName} onChange={handleInputChange} icon={<User />} placeholder="Juan Dela Cruz" required />
-              <InputGroup label="Phone Number" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} icon={<Phone />} placeholder="09123456789" required />
-              <InputGroup label="Email Address" name="email" value={formData.email} onChange={handleInputChange} icon={<Mail />} placeholder="juan@example.com" type="email" required />
-              <InputGroup label="Home Address" name="address" value={formData.address} onChange={handleInputChange} icon={<MapPin />} placeholder="Full Address" required />
-              
-              <div className="pt-6">
-                <h3 className="text-xs font-black text-white uppercase tracking-widest mb-4 opacity-70">Banking Information</h3>
-                <div className="space-y-4">
-                  <InputGroup label="Bank Name" name="bankName" value={formData.bankName} onChange={handleInputChange} icon={<Building />} placeholder="GCash, BDO, BPI..." required />
-                  <InputGroup label="Account Number" name="accountNumber" value={formData.accountNumber} onChange={handleInputChange} icon={<CreditCard />} placeholder="1234 5678 9012" required />
-                  <InputGroup label="Monthly Income" name="monthlyIncome" value={formData.monthlyIncome} onChange={handleInputChange} icon={<Wallet />} placeholder="50000" type="number" required />
-                </div>
-              </div>
-            </div>
-
-            <button
-              disabled={loading}
-              className={cn(
-                "w-full py-6 mt-8 rounded-3xl font-black text-sm uppercase tracking-[0.3em] flex items-center justify-center gap-3 transition-all",
-                loading ? "bg-slate-800 text-slate-500" : "bg-blue-600 hover:bg-blue-500 text-white shadow-xl shadow-blue-600/20"
-              )}
-            >
-              {loading ? "SUBMITTING..." : <>SUBMIT APPLICATION <Send className="w-4 h-4" /></>}
-            </button>
-          </form>
-        </div>
-      </section>
-
-      {/* Safety Notice */}
-      <div className="px-10 text-center opacity-40">
-        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-relaxed">
-          Your data is safe and secure. Freedom Company never shares your data with third parties.
-        </p>
+          >
+            {loading ? 'Submitting Application...' : <>Submit Application <Send className="w-4 h-4" /></>}
+          </button>
+        </form>
       </div>
     </div>
   );
 };
 
-const InputGroup = ({ label, name, value, onChange, icon, placeholder, type = "text", required = false }: any) => (
-  <div className="space-y-2">
-    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-4">{label}</label>
+const InputGroup = ({ label, name, value, onChange, icon, placeholder, type = 'text', required = false }: any) => (
+  <div className="space-y-1.5">
+    <label className="text-xs font-medium text-slate-400 block">{label}</label>
     <div className="relative group">
-      <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-blue-500 transition-colors">
-        {React.cloneElement(icon as React.ReactElement, { className: "w-5 h-5" })}
+      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-400 transition-colors">
+        {React.cloneElement(icon as React.ReactElement, { className: 'w-4 h-4' })}
       </div>
       <input
         type={type}
@@ -148,7 +141,7 @@ const InputGroup = ({ label, name, value, onChange, icon, placeholder, type = "t
         onChange={onChange}
         required={required}
         placeholder={placeholder}
-        className="w-full bg-slate-800/40 border border-white/5 rounded-2xl py-4 pl-14 pr-6 text-white text-sm font-bold placeholder:text-slate-600 focus:outline-none focus:border-blue-500/50 focus:bg-slate-800/60 transition-all"
+        className="w-full bg-[#070B14] border border-slate-800 rounded-xl py-3.5 pl-11 pr-4 text-white text-sm font-medium placeholder:text-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
       />
     </div>
   </div>

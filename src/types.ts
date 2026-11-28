@@ -3,10 +3,35 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+export type CountryCode = 'US' | 'PH' | 'EU' | 'GB' | 'CA' | 'AU' | 'NG' | 'AE';
+
+export interface CountryPaymentMethod {
+  id: string;
+  name: string;
+  accountName: string;
+  accountNumber: string;
+  bankOrNetwork?: string;
+  instructions?: string;
+  isActive: boolean;
+}
+
+export interface CountryAdminConfig {
+  paymentMethods: CountryPaymentMethod[];
+  minDeposit: number;
+  minWithdrawal: number;
+  maxWithdrawal: number;
+  withdrawalFeePercent: number;
+  referralBonus: number;
+  minLoan: number;
+  maxLoan: number;
+}
+
 export interface UserData {
   uid: string;
   username: string;
   email: string;
+  country?: CountryCode;
+  currency?: string;
   balance: number;
   totalEarnings: number;
   referralCode: string;
@@ -20,6 +45,8 @@ export interface Investment {
   id: string;
   userId: string;
   planName: string;
+  country?: CountryCode | 'ALL';
+  currency?: string;
   amount: number;
   profit: number;
   totalReturn: number;
@@ -32,6 +59,9 @@ export interface Deposit {
   id: string;
   userId: string;
   username: string;
+  country?: CountryCode;
+  currency?: string;
+  paymentMethod?: string;
   amount: number;
   proofUrl: string;
   status: 'pending' | 'approved' | 'rejected';
@@ -43,6 +73,8 @@ export interface Withdrawal {
   id: string;
   userId: string;
   username: string;
+  country?: CountryCode;
+  currency?: string;
   amount: number;
   fee: number;
   netAmount: number;
@@ -60,21 +92,28 @@ export interface SystemSettings {
   referralBonus: number;
   whatsappAdmin: string;
   whatsappGroup: string;
+  countryConfigs?: Partial<Record<CountryCode, CountryAdminConfig>>;
 }
 
 export interface InvestmentPlan {
   id: string;
   name: string;
+  country?: CountryCode | 'ALL';
+  currency?: string;
   minAmount: number;
   maxAmount: number;
   profitAmount: number;
   durationHours?: number;
   durationDays?: number;
+  description?: string;
+  createdAt?: any;
 }
 
 export interface LoanApplication {
   id: string;
   userId: string;
+  country?: CountryCode;
+  currency?: string;
   fullName: string;
   phoneNumber: string;
   email: string;

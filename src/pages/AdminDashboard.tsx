@@ -5,24 +5,83 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, addDoc, query, onSnapshot, doc, updateDoc, increment, getDoc, getDocs, setDoc, orderBy, writeBatch, where, serverTimestamp, deleteDoc } from 'firebase/firestore';
-import { auth, db, messaging } from '../lib/firebase';
+import {
+  collection,
+  addDoc,
+  query,
+  onSnapshot,
+  doc,
+  updateDoc,
+  increment,
+  getDoc,
+  getDocs,
+  setDoc,
+  orderBy,
+  writeBatch,
+  where,
+  serverTimestamp,
+  deleteDoc,
+} from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../hooks/useNotifications';
 import { formatCurrency, cn } from '../lib/utils';
-import { 
-  BarChart3, Users, Wallet, ReceiptText, Settings, MessageSquare, 
-  Check, X, Eye, ArrowUpRight, ArrowDownLeft, Save, Plus, Trash2, 
-  Menu as Hamburger, User as UserIcon, Shield as AdminShield,
-  ArrowLeft, Bell
+import {
+  COUNTRIES,
+  COUNTRY_LIST,
+  getCountryConfig,
+  getCountryInfo,
+} from '../lib/countries';
+import {
+  BarChart3,
+  Users,
+  Wallet,
+  ReceiptText,
+  Settings,
+  MessageSquare,
+  Check,
+  X,
+  Eye,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Save,
+  Plus,
+  Trash2,
+  Menu as Hamburger,
+  User as UserIcon,
+  Shield as AdminShield,
+  ArrowLeft,
+  Bell,
+  Globe,
+  CreditCard,
+  Edit3,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  Search,
+  Minus,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { format } from 'date-fns';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { onMessage } from 'firebase/messaging';
-import { LoanApplication } from '../types';
+import {
+  CountryAdminConfig,
+  CountryCode,
+  CountryPaymentMethod,
+  LoanApplication,
+  SystemSettings,
+} from '../types';
 
-type AdminTab = 'overview' | 'users' | 'plans' | 'deposits' | 'withdrawals' | 'settings' | 'chats' | 'loans' | 'maintenance';
+type AdminTab =
+  | 'overview'
+  | 'users'
+  | 'plans'
+  | 'deposits'
+  | 'withdrawals'
+  | 'settings'
+  | 'chats'
+  | 'loans'
+  | 'maintenance';
 
 export const AdminDashboard: React.FC = () => {
   const { user, loading } = useAuth();
@@ -31,116 +90,146 @@ export const AdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [verifyingSession, setVerifyingSession] = useState(true);
 
   // Global Chat Listener for Notifications
   useEffect(() => {
     if (!authenticated || !user) return;
 
-    // Listen to changes in the 'chats' collection
     const q = query(collection(db, 'chats'));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === 'modified') {
-          const chatData = change.doc.data();
-          // If the last message was NOT from admin, it's a new client message
-          // Check timestamp to avoid showing old notifications on first load
-          let lastMessageAt: Date;
-          
-          if (chatData.lastMessageAt?.toDate) {
-            lastMessageAt = chatData.lastMessageAt.toDate();
-          } else if (chatData.lastMessageAt instanceof Date) {
-            lastMessageAt = chatData.lastMessageAt;
-          } else if (typeof chatData.lastMessageAt === 'string') {
-            lastMessageAt = new Date(chatData.lastMessageAt);
-          } else {
-            return; // Can't determine time
-          }
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'modified') {
+            const chatData = change.doc.data();
+            let lastMessageAt: Date;
 
-          const now = new Date().getTime();
-          const msgTime = lastMessageAt.getTime();
-          const isRecent = (now - msgTime) < 15000; // within 15s
+            if (chatData.lastMessageAt?.toDate) {
+              lastMessageAt = chatData.lastMessageAt.toDate();
+            } else if (chatData.lastMessageAt instanceof Date) {
+              lastMessageAt = chatData.lastMessageAt;
+            } else if (typeof chatData.lastMessageAt === 'string') {
+              lastMessageAt = new Date(chatData.lastMessageAt);
+            } else {
+              return;
+            }
 
-          if (isRecent && chatData.lastMessageSenderId !== 'admin') {
-            console.log('Sending notification for new message:', chatData.lastMessage);
-            
-            // Play sound
-            const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-            audio.play().catch(e => console.warn('Sound play blocked by browser', e));
+            const now = new Date().getTime();
+            const msgTime = lastMessageAt.getTime();
+            const isRecent = now - msgTime < 15000;
 
-            if (Notification.permission === 'granted') {
-              if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.ready.then(registration => {
-                  registration.showNotification(`New Message from ${chatData.username || 'User'}`, {
+            if (isRecent && chatData.lastMessageSenderId !== 'admin') {
+              const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+              audio.play().catch(() => {});
+
+              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                if ('serviceWorker' in navigator) {
+                  navigator.serviceWorker.ready.then((registration) => {
+                    registration.showNotification(`New Message from ${chatData.username || 'User'}`, {
+                      body: chatData.lastMessage,
+                      icon: '/logo.png',
+                      tag: change.doc.id,
+                      renotify: true,
+                      data: { url: window.location.origin + '/admin' },
+                    } as any);
+                  });
+                } else {
+                  const notification = new Notification(`New Message from ${chatData.username || 'User'}`, {
                     body: chatData.lastMessage,
                     icon: '/logo.png',
                     tag: change.doc.id,
                     renotify: true,
-                    data: { url: window.location.origin + '/admin' }
                   } as any);
-                });
-              } else {
-                const notification = new Notification(`New Message from ${chatData.username || 'User'}`, {
-                  body: chatData.lastMessage,
-                  icon: '/logo.png',
-                  tag: change.doc.id,
-                  renotify: true
-                } as any);
-                notification.onclick = () => {
-                  window.focus();
-                  notification.close();
-                };
+                  notification.onclick = () => {
+                    window.focus();
+                    notification.close();
+                  };
+                }
               }
             }
           }
-        }
-      });
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'chats_notifications'));
+        });
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'chats_notifications')
+    );
 
     return () => unsubscribe();
   }, [authenticated, user]);
 
-  // Auth check
+  // Server-verified admin session check
   useEffect(() => {
     if (loading) return;
-    
-    // Auto-authenticate if logged in as the specific admin email
-    if (user?.email === 'btechtools.ng@gmail.com') {
-      sessionStorage.setItem('isAdminAuthenticated', 'true');
-      setAuthenticated(true);
+
+    if (!user) {
+      setAuthenticated(false);
+      setVerifyingSession(false);
+      navigate('/login', { replace: true });
       return;
     }
 
-    const isAdminAuth = sessionStorage.getItem('isAdminAuthenticated') === 'true';
-    
-    if (!isAdminAuth) {
-      if (user) {
-        // If logged in but not admin email, definitely no access
-        navigate('/landing');
-      } else {
-        navigate('/admin/login', { replace: true });
+    let cancelled = false;
+    setVerifyingSession(true);
+
+    (async () => {
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/admin/verify-session', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (cancelled) return;
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.isAdmin) {
+            setAuthenticated(true);
+            setVerifyingSession(false);
+            return;
+          }
+        }
+        setAuthenticated(false);
+        setVerifyingSession(false);
+        navigate('/dashboard', { replace: true });
+      } catch {
+        if (!cancelled) {
+          setAuthenticated(false);
+          setVerifyingSession(false);
+          navigate('/dashboard', { replace: true });
+        }
       }
-    } else if (user) {
-      setAuthenticated(true);
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, loading, navigate]);
 
-  if (loading) return <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center font-black tracking-[0.5em] text-blue-500 uppercase animate-pulse">Security Check...</div>;
+  if (loading || verifyingSession) {
+    return (
+      <div className="min-h-screen bg-[#070B14] flex items-center justify-center font-display font-bold tracking-widest text-blue-400 text-sm">
+        Verifying Admin Access...
+      </div>
+    );
+  }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center gap-8">
-        <div className="w-20 h-20 rounded-[2rem] bg-red-600/10 flex items-center justify-center text-red-500 border border-red-500/20 shadow-2xl shadow-red-500/10">
-          <AdminShield className="w-10 h-10" />
+      <div className="min-h-screen bg-[#070B14] flex flex-col items-center justify-center p-6 text-center gap-6">
+        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-400 border border-rose-500/20">
+          <AdminShield className="w-8 h-8" />
         </div>
         <div className="space-y-2 max-w-md">
-            <h1 className="text-2xl font-black text-white uppercase tracking-tight">Identity Required</h1>
-            <p className="text-slate-500 text-sm font-medium">To access administrative functions, you must first verify your primary identity. Please log in to your account.</p>
+          <h1 className="text-2xl font-display font-bold text-white">Identity Required</h1>
+          <p className="text-slate-400 text-sm">
+            To access administrative functions, please verify your administrator credentials.
+          </p>
         </div>
-        <button 
-            onClick={() => navigate('/login?redirect=/admin/dashboard')}
-            className="px-10 py-4 bg-white text-black font-black uppercase tracking-widest rounded-2xl hover:bg-slate-200 transition-all active:scale-95 shadow-2xl"
+        <button
+          onClick={() => navigate('/login?redirect=/admin/dashboard')}
+          className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition-all"
         >
-            Identity Verification
+          Go to Login
         </button>
       </div>
     );
@@ -148,91 +237,133 @@ export const AdminDashboard: React.FC = () => {
 
   if (!authenticated) return null;
 
+  const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview', label: 'Overview', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'users', label: 'Users', icon: <Users className="w-4 h-4" /> },
+    { id: 'plans', label: 'Invest Plans', icon: <ReceiptText className="w-4 h-4" /> },
+    { id: 'deposits', label: 'Deposits', icon: <ArrowDownLeft className="w-4 h-4" /> },
+    { id: 'withdrawals', label: 'Withdrawals', icon: <ArrowUpRight className="w-4 h-4" /> },
+    { id: 'loans', label: 'Loans', icon: <Wallet className="w-4 h-4" /> },
+    { id: 'chats', label: 'Live Chats', icon: <MessageSquare className="w-4 h-4" /> },
+    { id: 'settings', label: 'Region & Settings', icon: <Settings className="w-4 h-4" /> },
+    { id: 'maintenance', label: 'Maintenance', icon: <Trash2 className="w-4 h-4" /> },
+  ];
+
+  const handleExit = async () => {
+    sessionStorage.removeItem('isAdminAuthenticated');
+    await auth.signOut();
+    navigate('/landing');
+  };
+
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white flex">
-      {/* Sidebar - Desktop */}
-      <aside className="hidden md:flex w-64 flex-col bg-brand-muted/50 border-r border-white/5 p-6 gap-8">
+    <div className="min-h-screen bg-[#070B14] text-white flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-[#0E1525] border-r border-slate-800/80 p-5 gap-6 sticky top-0 h-screen">
         <Logo />
+
         {notificationPermission !== 'granted' ? (
-          <button 
+          <button
             onClick={requestPermission}
-            className="flex items-center gap-3 p-4 bg-orange-400 text-black rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-orange-300 transition-all animate-pulse shadow-lg"
+            className="flex items-center justify-center gap-2.5 px-4 py-3 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-xl font-semibold text-xs hover:bg-amber-500/25 transition-all"
           >
             <Bell className="w-4 h-4" /> Enable Notifications
           </button>
         ) : (
-          <button 
+          <button
             onClick={showTestNotification}
-            className="flex items-center gap-3 p-4 bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-emerald-400/20 transition-all"
+            className="flex items-center justify-center gap-2.5 px-4 py-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-semibold text-xs hover:bg-emerald-500/20 transition-all"
           >
             <Bell className="w-4 h-4" /> Test Notification
           </button>
         )}
-        <nav className="flex flex-col gap-2">
-          <SidebarLink active={activeTab === 'overview'} icon={<BarChart3 className="w-5 h-5"/>} label="Overview" onClick={() => setActiveTab('overview')} />
-          <SidebarLink active={activeTab === 'users'} icon={<Users className="w-5 h-5"/>} label="Users" onClick={() => setActiveTab('users')} />
-          <SidebarLink active={activeTab === 'plans'} icon={<ReceiptText className="w-5 h-5"/>} label="Invest Plans" onClick={() => setActiveTab('plans')} />
-          <SidebarLink active={activeTab === 'deposits'} icon={<ArrowDownLeft className="w-5 h-5"/>} label="Deposits" onClick={() => setActiveTab('deposits')} />
-          <SidebarLink active={activeTab === 'withdrawals'} icon={<ArrowUpRight className="w-5 h-5"/>} label="Withdrawals" onClick={() => setActiveTab('withdrawals')} />
-          <SidebarLink active={activeTab === 'loans'} icon={<Wallet className="w-5 h-5"/>} label="Loans" onClick={() => setActiveTab('loans')} />
-          <SidebarLink active={activeTab === 'chats'} icon={<MessageSquare className="w-5 h-5"/>} label="Live Chats" onClick={() => setActiveTab('chats')} />
-          <SidebarLink active={activeTab === 'settings'} icon={<Settings className="w-5 h-5"/>} label="System Settings" onClick={() => setActiveTab('settings')} />
-          <SidebarLink active={activeTab === 'maintenance'} icon={<Trash2 className="w-5 h-5"/>} label="Maintenance" onClick={() => setActiveTab('maintenance')} />
-          <div className="mt-auto pt-4 border-t border-white/5">
-            <button 
-              onClick={async () => {
-                sessionStorage.removeItem('isAdminAuthenticated');
-                await auth.signOut();
-                navigate('/landing');
-              }}
-              className="flex items-center gap-4 p-4 rounded-2xl text-red-400 hover:bg-red-500/10 transition-all font-bold w-full"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              <span className="text-sm tracking-wide">Secure Exit</span>
-            </button>
-          </div>
+
+        <nav className="flex flex-col gap-1.5 flex-1 overflow-y-auto scrollbar-hide">
+          {navItems.map((item) => (
+            <SidebarLink
+              key={item.id}
+              active={activeTab === item.id}
+              icon={item.icon}
+              label={item.label}
+              onClick={() => setActiveTab(item.id)}
+            />
+          ))}
         </nav>
+
+        <div className="pt-4 border-t border-slate-800">
+          <button
+            onClick={handleExit}
+            className="flex items-center gap-3 px-4 py-3 rounded-xl text-rose-400 hover:bg-rose-500/10 transition-all font-semibold text-sm w-full"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Secure Exit</span>
+          </button>
+        </div>
       </aside>
 
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-brand-muted/80 backdrop-blur-md border-b border-white/5 z-50 flex items-center justify-between px-6">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#0E1525]/95 backdrop-blur-md border-b border-slate-800 z-40 flex items-center justify-between px-4 sm:px-6">
         <Logo />
-        <button onClick={() => setIsSidebarOpen(true)}><Hamburger className="w-6 h-6"/></button>
+        <button
+          onClick={() => setIsSidebarOpen(true)}
+          className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
+        >
+          <Hamburger className="w-5 h-5" />
+        </button>
       </div>
 
+      {/* Mobile Drawer */}
       <AnimatePresence>
         {isSidebarOpen && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 lg:hidden" />
-            <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} className="fixed top-0 left-0 bottom-0 w-72 bg-brand-muted z-[60] p-7 flex flex-col gap-6 shadow-2xl lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSidebarOpen(false)}
+              className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 lg:hidden"
+            />
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              className="fixed top-0 left-0 bottom-0 w-72 bg-[#0E1525] border-r border-slate-800 z-[60] p-6 flex flex-col gap-5 shadow-2xl lg:hidden"
+            >
               <div className="flex justify-between items-center shrink-0">
                 <Logo />
-                <button onClick={() => setIsSidebarOpen(false)}><X className="w-6 h-6"/></button>
+                <button
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="p-2 rounded-lg bg-slate-900 text-slate-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <nav className="flex flex-col gap-1 mt-2 overflow-y-auto flex-1 pr-1 scrollbar-hide">
-                <SidebarLink active={activeTab === 'overview'} icon={<BarChart3 className="w-5 h-5"/>} label="Overview" onClick={() => { setActiveTab('overview'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'users'} icon={<Users className="w-5 h-5"/>} label="Users" onClick={() => { setActiveTab('users'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'plans'} icon={<ReceiptText className="w-5 h-5"/>} label="Plans" onClick={() => { setActiveTab('plans'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'deposits'} icon={<ArrowDownLeft className="w-5 h-5"/>} label="Deposits" onClick={() => { setActiveTab('deposits'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'withdrawals'} icon={<ArrowUpRight className="w-5 h-5"/>} label="Withdrawals" onClick={() => { setActiveTab('withdrawals'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'loans'} icon={<Wallet className="w-5 h-5"/>} label="Loans" onClick={() => { setActiveTab('loans'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'chats'} icon={<MessageSquare className="w-5 h-5"/>} label="Live Chats" onClick={() => { setActiveTab('chats'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'settings'} icon={<Settings className="w-5 h-5"/>} label="Settings" onClick={() => { setActiveTab('settings'); setIsSidebarOpen(false); }} />
-                <SidebarLink active={activeTab === 'maintenance'} icon={<Trash2 className="w-5 h-5"/>} label="Maintenance" onClick={() => { setActiveTab('maintenance'); setIsSidebarOpen(false); }} />
-                
-                {/* Mobile Notification Button */}
-                <div className="mt-4 shrink-0 px-1">
+
+              <nav className="flex flex-col gap-1.5 overflow-y-auto flex-1 pr-1 scrollbar-hide">
+                {navItems.map((item) => (
+                  <SidebarLink
+                    key={item.id}
+                    active={activeTab === item.id}
+                    icon={item.icon}
+                    label={item.label}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setIsSidebarOpen(false);
+                    }}
+                  />
+                ))}
+
+                <div className="mt-4 shrink-0">
                   {notificationPermission !== 'granted' ? (
-                    <button 
+                    <button
                       onClick={requestPermission}
-                      className="w-full flex items-center justify-center gap-3 p-4 bg-orange-400 text-black rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-orange-300 transition-all animate-pulse shadow-lg"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-xl font-semibold text-xs"
                     >
                       <Bell className="w-4 h-4" /> Enable Notification
                     </button>
                   ) : (
-                    <button 
+                    <button
                       onClick={showTestNotification}
-                      className="w-full flex items-center justify-center gap-3 p-4 bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-emerald-400/20 transition-all"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-semibold text-xs"
                     >
                       <Bell className="w-4 h-4" /> Test Ping
                     </button>
@@ -240,17 +371,13 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </nav>
 
-              <div className="mt-auto pt-4 border-t border-white/5 shrink-0">
-                <button 
-                  onClick={async () => {
-                    sessionStorage.removeItem('isAdminAuthenticated');
-                    await auth.signOut();
-                    navigate('/landing');
-                  }}
-                  className="flex items-center gap-4 p-4 rounded-xl text-red-400 bg-red-400/5 hover:bg-red-500/10 transition-all font-bold w-full"
+              <div className="pt-4 border-t border-slate-800 shrink-0">
+                <button
+                  onClick={handleExit}
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 transition-all font-semibold text-sm w-full"
                 >
-                  <ArrowLeft className="w-5 h-5" />
-                  <span className="text-sm tracking-wide">Secure Exit</span>
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Secure Exit</span>
                 </button>
               </div>
             </motion.div>
@@ -259,7 +386,7 @@ export const AdminDashboard: React.FC = () => {
       </AnimatePresence>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 md:p-10 pt-24 md:pt-10 overflow-y-auto">
+      <main className="flex-1 p-5 sm:p-8 lg:p-10 pt-24 lg:pt-10 overflow-y-auto max-w-7xl mx-auto w-full">
         {activeTab === 'overview' && <AdminOverview />}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'plans' && <AdminPlans />}
@@ -276,47 +403,202 @@ export const AdminDashboard: React.FC = () => {
 
 const Logo = () => (
   <div className="flex items-center gap-3">
-    <div className="w-10 h-10 rounded-2xl bg-brand-primary flex items-center justify-center text-black font-black">F</div>
+    <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-display font-bold shadow-lg shadow-blue-600/25">
+      F
+    </div>
     <div className="flex flex-col">
-      <span className="font-black tracking-widest text-lg">FREEDOM</span>
-      <span className="text-[10px] uppercase font-bold text-gray-500 tracking-tighter">Admin Control</span>
+      <span className="font-display font-bold tracking-tight text-base text-white">FREEDOM</span>
+      <span className="text-[11px] font-medium text-slate-400">Admin Console</span>
     </div>
   </div>
 );
 
-const SidebarLink = ({ active, icon, label, onClick }: { active: boolean, icon: React.ReactNode, label: string, onClick: () => void }) => (
+const SidebarLink: React.FC<{
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}> = ({
+  active,
+  icon,
+  label,
+  onClick,
+}) => (
   <button
     onClick={onClick}
     className={cn(
-      "flex items-center gap-4 p-4 rounded-2xl transition-all duration-200 group w-full",
-      active 
-        ? "bg-brand-primary text-black font-bold shadow-lg shadow-brand-primary/10" 
-        : "text-gray-400 hover:text-white hover:bg-white/5 font-medium"
+      'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-150 group w-full text-left',
+      active
+        ? 'bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/20'
+        : 'text-slate-400 hover:text-white hover:bg-slate-800/60 font-medium'
     )}
   >
-    <div className={cn("transition-colors", active ? "text-black" : "text-gray-500 group-hover:text-white")}>
+    <div className={cn('transition-colors', active ? 'text-white' : 'text-slate-500 group-hover:text-white')}>
       {icon}
     </div>
-    <span className="text-sm tracking-wide">{label}</span>
+    <span className="text-sm">{label}</span>
   </button>
 );
 
-// --- Sub Panels ---
+// --- Overview ---
+
+const AdminOverview = () => {
+  const [stats, setStats] = useState({ users: 0, pendingDep: 0, pendingWit: 0, pendingLoans: 0 });
+  const [countryCounts, setCountryCounts] = useState<Partial<Record<CountryCode, number>>>({});
+
+  useEffect(() => {
+    const unsubUsers = onSnapshot(
+      collection(db, 'users'),
+      (s) => {
+        const counts: Partial<Record<CountryCode, number>> = {};
+        s.docs.forEach((d) => {
+          const code = (d.data().country || 'PH') as CountryCode;
+          counts[code] = (counts[code] || 0) + 1;
+        });
+        setCountryCounts(counts);
+        setStats((prev) => ({ ...prev, users: s.size }));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'users')
+    );
+    const unsubDep = onSnapshot(
+      query(collection(db, 'deposits'), where('status', '==', 'pending')),
+      (s) => setStats((prev) => ({ ...prev, pendingDep: s.size })),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'deposits')
+    );
+    const unsubWit = onSnapshot(
+      query(collection(db, 'withdrawals'), where('status', '==', 'pending')),
+      (s) => setStats((prev) => ({ ...prev, pendingWit: s.size })),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'withdrawals')
+    );
+    const unsubLoans = onSnapshot(
+      query(collection(db, 'loanApplications'), where('status', 'in', ['pending', 'processing'])),
+      (s) => setStats((prev) => ({ ...prev, pendingLoans: s.size })),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'loanApplications')
+    );
+
+    return () => {
+      unsubUsers();
+      unsubDep();
+      unsubWit();
+      unsubLoans();
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="space-y-1">
+        <h2 className="text-3xl font-display font-bold tracking-tight text-white">System Overview</h2>
+        <p className="text-slate-400 text-sm">Real-time multi-country operations across all regional desks.</p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StatsCard label="Registered Accounts" value={stats.users.toString()} icon={<Users className="w-5 h-5" />} color="text-blue-400" />
+        <StatsCard label="Pending Deposits" value={stats.pendingDep.toString()} icon={<ArrowDownLeft className="w-5 h-5" />} color="text-emerald-400" />
+        <StatsCard label="Pending Withdrawals" value={stats.pendingWit.toString()} icon={<ArrowUpRight className="w-5 h-5" />} color="text-amber-400" />
+        <StatsCard label="Active Loan Reviews" value={stats.pendingLoans.toString()} icon={<Wallet className="w-5 h-5" />} color="text-violet-400" />
+      </div>
+
+      {/* Regional Distribution */}
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Globe className="w-5 h-5 text-blue-400" />
+            <h3 className="text-base font-display font-bold text-white">Regional Account Breakdown</h3>
+          </div>
+          <span className="text-xs text-slate-400">{COUNTRY_LIST.length} Supported Regions</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {COUNTRY_LIST.map((c) => (
+            <div key={c.code} className="bg-[#070B14] border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">{c.flag}</span>
+                <div>
+                  <p className="text-xs font-semibold text-white">{c.shortName}</p>
+                  <p className="text-[11px] font-mono text-slate-400">{c.currency}</p>
+                </div>
+              </div>
+              <span className="text-lg font-mono font-bold text-blue-400 tabular-nums">
+                {countryCounts[c.code] || 0}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-8 flex flex-col sm:flex-row items-center gap-6">
+        <div className="w-16 h-16 rounded-2xl bg-blue-600/15 flex items-center justify-center text-blue-400 border border-blue-500/20 shrink-0">
+          <AdminShield className="w-8 h-8" />
+        </div>
+        <div className="space-y-1 text-center sm:text-left">
+          <h3 className="text-xl font-display font-bold text-white">Multi-Currency Operations Active</h3>
+          <p className="text-slate-400 text-sm leading-relaxed">
+            Use the <span className="text-white font-medium">Invest Plans</span> and <span className="text-white font-medium">Region & Settings</span> tabs to manage country-specific plans, deposit payment methods, withdrawal limits, and loan ranges.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const StatsCard = ({
+  label,
+  value,
+  icon,
+  color,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  color: string;
+}) => (
+  <div className="bg-[#0E1525] border border-slate-800 p-6 rounded-2xl flex flex-col gap-4">
+    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900 border border-slate-800', color)}>
+      {icon}
+    </div>
+    <div className="flex flex-col">
+      <span className="text-xs font-medium text-slate-400 mb-1">{label}</span>
+      <span className="text-3xl font-mono font-bold tracking-tight text-white tabular-nums">{value}</span>
+    </div>
+  </div>
+);
+
+// --- Investment Plans (Multi-Country) ---
 
 const AdminPlans = () => {
-    const [plans, setPlans] = useState<any[]>([]);
-    const [isAdding, setIsAdding] = useState(false);
-    const [editingPlan, setEditingPlan] = useState<any>(null);
-    const [formData, setFormData] = useState({
-      name: '', minAmount: 300, maxAmount: 5000, 
-      profitAmount: 100, durationHours: 8, description: ''
-    });
+  const [plans, setPlans] = useState<any[]>([]);
+  const [countryFilter, setCountryFilter] = useState<'ALL_TABS' | CountryCode | 'ALL'>('ALL_TABS');
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<any>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [seedingCountry, setSeedingCountry] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
-    useEffect(() => {
-      const q = query(collection(db, 'investment_plans'));
-      return onSnapshot(q, s => {
-        const fetched = s.docs.map(d => ({id: d.id, ...d.data()}));
-        // Client-side sorting: sort by createdAt ascending, fallback to minAmount ascending
+  const [formData, setFormData] = useState<{
+    name: string;
+    country: CountryCode | 'ALL';
+    minAmount: number;
+    maxAmount: number;
+    profitAmount: number;
+    durationHours: number;
+    description: string;
+  }>({
+    name: '',
+    country: 'US',
+    minAmount: 50,
+    maxAmount: 5000,
+    profitAmount: 25,
+    durationHours: 8,
+    description: '',
+  });
+
+  useEffect(() => {
+    const q = query(collection(db, 'investment_plans'));
+    return onSnapshot(
+      q,
+      (s) => {
+        const fetched = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         const sorted = [...fetched].sort((a: any, b: any) => {
           const timeA = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.createdAt).getTime()) : 0;
           const timeB = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.createdAt).getTime()) : 0;
@@ -326,911 +608,1865 @@ const AdminPlans = () => {
           return (a.minAmount || 0) - (b.minAmount || 0);
         });
         setPlans(sorted);
-      }, (err) => handleFirestoreError(err, OperationType.LIST, 'investment_plans'));
-    }, []);
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            const dataToSave = {
-              ...formData,
-              profitPercent: 0,
-              returnPercent: 0
-              // profitAmount is the new primary field
-            };
-            if (editingPlan) {
-                await updateDoc(doc(db, 'investment_plans', editingPlan.id), dataToSave);
-            } else {
-                await addDoc(collection(db, 'investment_plans'), {
-                    ...dataToSave,
-                    createdAt: serverTimestamp()
-                });
-            }
-            setIsAdding(false);
-            setEditingPlan(null);
-            setFormData({ name: '', minAmount: 300, maxAmount: 5000, profitAmount: 100, durationHours: 8, description: '' });
-        } catch (err: any) {
-            handleFirestoreError(err, OperationType.WRITE, 'investment_plans');
-        }
-    };
-
-    const deletePlan = async (id: string) => {
-        // Use a standard non-blocking confirm if window.confirm is quirky
-        const confirmed = window.confirm('Are you sure you want to permanently delete this Investment Plan? This action is irreversible.');
-        if (!confirmed) return;
-        
-        try {
-            console.log("Attempting to delete plan:", id);
-            await deleteDoc(doc(db, 'investment_plans', id));
-            console.log("Plan deleted successfully");
-        } catch (err: any) {
-            console.error("Error: Delete operation failed.", err);
-            handleFirestoreError(err, OperationType.DELETE, `investment_plans/${id}`);
-            alert(`ERROR: ${err.message || 'Access Denied.'}`);
-        }
-    };
-
-    return (
-        <div className="flex flex-col gap-8">
-            <div className="flex justify-between items-center">
-                <h2 className="text-3xl font-bold">Investment Plans</h2>
-                <button 
-                  onClick={() => setIsAdding(true)}
-                  className="px-6 py-3 bg-brand-primary text-black font-black uppercase text-xs tracking-widest rounded-2xl flex items-center gap-2"
-                >
-                    <Plus className="w-4 h-4" /> Add New Plan
-                </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {plans.length === 0 ? (
-                    <div className="col-span-full py-20 bg-brand-muted/20 border border-dashed border-white/10 rounded-[32px] flex flex-col items-center justify-center text-center gap-4 opacity-50">
-                        <ReceiptText className="w-12 h-12" />
-                        <div className="flex flex-col">
-                            <span className="font-bold uppercase tracking-widest text-sm">No Active Plans</span>
-                            <p className="text-[10px] uppercase font-bold text-gray-500">Add a new investment plan to begin</p>
-                        </div>
-                    </div>
-                ) : (
-                    plans.map(p => (
-                        <div key={p.id} className="bg-brand-muted/50 border border-white/5 rounded-[32px] p-8 flex flex-col gap-6 relative group">
-                            <div className="flex justify-between items-start">
-                                <div className="flex flex-col">
-                                    <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest mb-1">Plan Name</span>
-                                    <h4 className="text-xl font-black text-white">{p.name}</h4>
-                                </div>
-                                <div className="flex gap-2">
-                                    <button 
-                                        onClick={() => { 
-                                            setEditingPlan(p); 
-                                            setFormData({
-                                                name: p.name || '',
-                                                minAmount: p.minAmount || 0,
-                                                maxAmount: p.maxAmount || 0,
-                                                profitAmount: p.profitAmount || p.profitPercent || 0,
-                                                durationHours: p.durationHours || 8,
-                                                description: p.description || ''
-                                            }); 
-                                            setIsAdding(true); 
-                                        }}
-                                        className="p-2 bg-white/5 hover:bg-brand-primary hover:text-black rounded-lg transition-all"
-                                        title="Edit Plan"
-                                    >
-                                        <Settings className="w-4 h-4" />
-                                    </button>
-                                    <button 
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            deletePlan(p.id);
-                                        }}
-                                        className="p-2 bg-white/5 hover:bg-red-500 hover:text-white rounded-lg transition-all"
-                                        title="Delete Plan"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] text-gray-500 uppercase font-bold">Min-Max</span>
-                                    <span className="font-mono text-sm">{formatCurrency(p.minAmount)} - {formatCurrency(p.maxAmount)}</span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] text-gray-500 uppercase font-bold">Duration</span>
-                                    <span className="font-mono text-sm">{p.durationHours || p.durationDays} Hours</span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] text-brand-primary uppercase font-bold">Base Profit</span>
-                                    <span className="font-black text-xl text-brand-primary">{formatCurrency(p.profitAmount || 0)}</span>
-                                </div>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
-
-            <AnimatePresence>
-                {isAdding && (
-                    <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[100] flex items-center justify-center p-6">
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="bg-brand-muted border border-white/10 w-full max-w-xl rounded-[40px] p-10 flex flex-col gap-8 shadow-2xl"
-                        >
-                            <div className="flex justify-between items-center">
-                                <h3 className="text-2xl font-black uppercase tracking-tight">{editingPlan ? 'Edit Plan' : 'New Plan'}</h3>
-                                <button onClick={() => { setIsAdding(false); setEditingPlan(null); }} className="p-3 bg-white/5 rounded-full"><X className="w-6 h-6"/></button>
-                            </div>
-
-                            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-                                <SettingsInput label="Plan Name" value={formData.name} onChange={v => setFormData({...formData, name: v})} />
-                                
-                                <div className="grid grid-cols-2 gap-4">
-                                    <SettingsInput label="Min Amount (PHP)" type="number" value={(formData.minAmount ?? '').toString()} onChange={v => setFormData({...formData, minAmount: Number(v)})} />
-                                    <SettingsInput label="Max Amount (PHP)" type="number" value={(formData.maxAmount ?? '').toString()} onChange={v => setFormData({...formData, maxAmount: Number(v)})} />
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="flex flex-col gap-2">
-                                        <SettingsInput label="Profit at Min (PHP)" type="number" value={(formData.profitAmount ?? '').toString()} onChange={v => setFormData({...formData, profitAmount: Number(v)})} />
-                                        <p className="text-[8px] text-gray-500 uppercase font-bold leading-tight">Income scales proportionally with investment</p>
-                                    </div>
-                                    <SettingsInput label="Duration (Hours)" type="number" value={(formData.durationHours ?? '').toString()} onChange={v => setFormData({...formData, durationHours: Number(v)})} />
-                                </div>
-
-                                <button className="w-full py-5 bg-brand-primary text-black font-black uppercase tracking-widest rounded-3xl mt-4 active:scale-95 transition-all">
-                                    {editingPlan ? 'Update Plan' : 'Create Plan'}
-                                </button>
-                            </form>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-        </div>
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'investment_plans')
     );
-};
-
-const AdminOverview = () => {
-  const [stats, setStats] = useState({ users: 0, depositSum: 0, withdrawSum: 0, pendingDep: 0, pendingWit: 0 });
-
-  useEffect(() => {
-    const unsubUsers = onSnapshot(collection(db, 'users'), s => setStats(prev => ({...prev, users: s.size})), (err) => handleFirestoreError(err, OperationType.LIST, 'users'));
-    const unsubDep = onSnapshot(query(collection(db, 'deposits'), where('status', '==', 'pending')), s => setStats(prev => ({...prev, pendingDep: s.size})), (err) => handleFirestoreError(err, OperationType.LIST, 'deposits'));
-    const unsubWit = onSnapshot(query(collection(db, 'withdrawals'), where('status', '==', 'pending')), s => setStats(prev => ({...prev, pendingWit: s.size})), (err) => handleFirestoreError(err, OperationType.LIST, 'withdrawals'));
-    
-    return () => { unsubUsers(); unsubDep(); unsubWit(); };
   }, []);
 
+  const filteredPlans = plans.filter((p) => {
+    if (countryFilter === 'ALL_TABS') return true;
+    if (countryFilter === 'ALL') return p.country === 'ALL';
+    if (countryFilter === 'PH') return p.country === 'PH' || !p.country;
+    return p.country === countryFilter;
+  });
+
+  const openNewPlanModal = () => {
+    const defaultCountry: CountryCode | 'ALL' =
+      countryFilter === 'ALL_TABS' ? 'US' : countryFilter;
+    const defaultMin = defaultCountry === 'ALL' ? 50 : COUNTRIES[defaultCountry].defaultMinDeposit;
+    setEditingPlan(null);
+    setFeedback(null);
+    setFormData({
+      name: '',
+      country: defaultCountry,
+      minAmount: defaultMin,
+      maxAmount: defaultMin * 10,
+      profitAmount: Math.round(defaultMin * 0.5),
+      durationHours: 8,
+      description: '',
+    });
+    setIsAdding(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    const trimmedName = formData.name.trim();
+    if (!trimmedName || trimmedName.length > 100) {
+      setFeedback({ type: 'error', msg: 'Plan name must be between 1 and 100 characters.' });
+      return;
+    }
+    if (Number(formData.minAmount) < 0 || Number(formData.maxAmount) < Number(formData.minAmount)) {
+      setFeedback({ type: 'error', msg: 'Max amount must be greater than or equal to Min amount.' });
+      return;
+    }
+    if (Number(formData.durationHours) <= 0) {
+      setFeedback({ type: 'error', msg: 'Duration hours must be greater than 0.' });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const currency = formData.country === 'ALL' ? 'MULTI' : COUNTRIES[formData.country].currency;
+      const dataToSave = {
+        name: trimmedName,
+        country: formData.country,
+        currency,
+        minAmount: Number(formData.minAmount),
+        maxAmount: Number(formData.maxAmount),
+        profitAmount: Number(formData.profitAmount),
+        durationHours: Number(formData.durationHours),
+        description: formData.description.trim(),
+        profitPercent: 0,
+        returnPercent: 0,
+      };
+
+      if (editingPlan) {
+        await updateDoc(doc(db, 'investment_plans', editingPlan.id), dataToSave);
+        setFeedback({ type: 'success', msg: `Updated plan "${trimmedName}".` });
+      } else {
+        await addDoc(collection(db, 'investment_plans'), {
+          ...dataToSave,
+          createdAt: serverTimestamp(),
+        });
+        setFeedback({ type: 'success', msg: `Created plan "${trimmedName}".` });
+      }
+
+      setIsAdding(false);
+      setEditingPlan(null);
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'investment_plans');
+      setFeedback({ type: 'error', msg: err.message || 'Failed to save investment plan.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDeletePlan = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteDoc(doc(db, 'investment_plans', deleteTarget.id));
+      setFeedback({ type: 'success', msg: `Deleted plan "${deleteTarget.name}".` });
+      setDeleteTarget(null);
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.DELETE, `investment_plans/${deleteTarget.id}`);
+      setFeedback({ type: 'error', msg: err.message || 'Failed to delete plan.' });
+      setDeleteTarget(null);
+    }
+  };
+
+  const seedStarterPlans = async (countryCode: CountryCode) => {
+    setSeedingCountry(true);
+    setFeedback(null);
+    try {
+      const info = COUNTRIES[countryCode];
+      const batch = writeBatch(db);
+      info.starterPlans.forEach((starter) => {
+        const ref = doc(collection(db, 'investment_plans'));
+        batch.set(ref, {
+          name: starter.name,
+          country: countryCode,
+          currency: info.currency,
+          minAmount: starter.minAmount,
+          maxAmount: starter.maxAmount,
+          profitAmount: starter.profitAmount,
+          durationHours: starter.durationHours,
+          description: `${info.name} ${info.currency} investment tier`,
+          profitPercent: 0,
+          returnPercent: 0,
+          createdAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+      setFeedback({ type: 'success', msg: `Added ${info.starterPlans.length} starter plans for ${info.name}.` });
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'investment_plans/seed');
+      setFeedback({ type: 'error', msg: err.message || 'Failed to add starter plans.' });
+    } finally {
+      setSeedingCountry(false);
+    }
+  };
+
+  const activeFormCurrencyLabel =
+    formData.country === 'ALL'
+      ? 'Universal (All Currencies)'
+      : `${COUNTRIES[formData.country].currency} (${COUNTRIES[formData.country].symbol})`;
+
   return (
-    <div className="flex flex-col gap-12">
-        <div className="flex flex-col gap-2">
-            <h2 className="text-4xl font-black tracking-tight text-white uppercase">System Overview</h2>
-            <p className="text-slate-500 font-medium uppercase tracking-[0.2em] text-[10px]">Real-time operational awareness</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-display font-bold text-white">Investment Plans</h2>
+          <p className="text-sm text-slate-400">Create and manage investment tiers per country or globally.</p>
         </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <StatsCard label="Verified Identities" value={stats.users.toString()} icon={<Users className="w-6 h-6"/>} color="text-blue-400" />
-        <StatsCard label="Pending Deposits" value={stats.pendingDep.toString()} icon={<ArrowDownLeft className="w-6 h-6"/>} color="text-emerald-400" />
-        <StatsCard label="Pending Withdrawals" value={stats.pendingWit.toString()} icon={<ArrowUpRight className="w-6 h-6"/>} color="text-red-400" />
+        <button
+          onClick={openNewPlanModal}
+          className="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-blue-600/20"
+        >
+          <Plus className="w-4 h-4" /> Add New Plan
+        </button>
       </div>
 
-      <div className="glass-panel border-white/10 rounded-[3rem] p-12 flex flex-col items-center justify-center text-center gap-8 relative overflow-hidden">
-        <div className="absolute inset-0 bg-blue-500/5 blur-3xl -z-10" />
-        <div className="w-24 h-24 rounded-[2rem] bg-blue-600/10 flex items-center justify-center text-blue-400 border border-blue-500/20 shadow-2xl">
-          <AdminShield className="w-12 h-12" />
-        </div>
-        <div className="max-w-lg">
-          <h3 className="text-3xl font-black mb-4 tracking-tight text-white uppercase">Admin Systems Secure</h3>
-          <p className="text-slate-500 text-sm leading-relaxed font-medium">
-            Maintaining 99.9% uptime for secure transaction validation.
-          </p>
-        </div>
-        <div className="flex gap-4">
-            <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 rounded-full border border-emerald-500/20">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest">Database Active</span>
-            </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-blue-500/10 rounded-full border border-blue-500/20">
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest">Server Ready</span>
-            </div>
-        </div>
+      {/* Country Filter Tabs */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setCountryFilter('ALL_TABS')}
+          className={cn(
+            'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
+            countryFilter === 'ALL_TABS'
+              ? 'bg-blue-600 border-blue-500 text-white'
+              : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
+          )}
+        >
+          All ({plans.length})
+        </button>
+        <button
+          onClick={() => setCountryFilter('ALL')}
+          className={cn(
+            'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
+            countryFilter === 'ALL'
+              ? 'bg-blue-600 border-blue-500 text-white'
+              : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
+          )}
+        >
+          🌐 Universal ({plans.filter((p) => p.country === 'ALL').length})
+        </button>
+        {COUNTRY_LIST.map((c) => {
+          const count = plans.filter((p) => p.country === c.code || (!p.country && c.code === 'PH')).length;
+          return (
+            <button
+              key={c.code}
+              onClick={() => setCountryFilter(c.code)}
+              className={cn(
+                'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5',
+                countryFilter === c.code
+                  ? 'bg-blue-600 border-blue-500 text-white'
+                  : 'bg-[#0E1525] border-slate-800 text-slate-400 hover:text-white'
+              )}
+            >
+              <span>{c.flag}</span>
+              <span>{c.code}</span>
+              <span className="opacity-75">({count})</span>
+            </button>
+          );
+        })}
       </div>
+
+      {feedback && (
+        <div
+          className={cn(
+            'p-4 rounded-xl border flex items-center gap-3 text-sm',
+            feedback.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          )}
+        >
+          {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{feedback.msg}</span>
+        </div>
+      )}
+
+      {/* Plans Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredPlans.length === 0 ? (
+          <div className="col-span-full py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-4 px-6">
+            <ReceiptText className="w-10 h-10 text-slate-500" />
+            <div className="space-y-1">
+              <span className="font-bold text-sm text-white block">No Plans Found in This Region</span>
+              <p className="text-xs text-slate-400">
+                Create a custom plan or generate starter plans for this country.
+              </p>
+            </div>
+            {countryFilter !== 'ALL_TABS' && countryFilter !== 'ALL' && (
+              <button
+                onClick={() => seedStarterPlans(countryFilter)}
+                disabled={seedingCountry}
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 transition-all disabled:opacity-50"
+              >
+                <Sparkles className="w-4 h-4" />
+                {seedingCountry
+                  ? 'Creating Starter Plans...'
+                  : `Add Starter Plans for ${COUNTRIES[countryFilter].shortName} (${COUNTRIES[countryFilter].currency})`}
+              </button>
+            )}
+          </div>
+        ) : (
+          filteredPlans.map((p) => {
+            const isUniversal = p.country === 'ALL';
+            const planCountry = getCountryInfo(p.currency || p.country || 'PH');
+            const currencyRef = isUniversal ? 'US' : planCountry.code;
+
+            return (
+              <div
+                key={p.id}
+                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5 hover:border-blue-500/40 transition-all"
+              >
+                <div className="flex justify-between items-start gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-medium text-blue-400 mb-1">
+                      <span>{isUniversal ? '🌐' : planCountry.flag}</span>
+                      <span>{isUniversal ? 'All Regions' : `${planCountry.shortName} · ${planCountry.currency}`}</span>
+                    </div>
+                    <h4 className="text-lg font-display font-bold text-white">{p.name}</h4>
+                  </div>
+
+                  <div className="flex gap-1.5 shrink-0">
+                    <button
+                      onClick={() => {
+                        setEditingPlan(p);
+                        setFeedback(null);
+                        setFormData({
+                          name: p.name || '',
+                          country: p.country || 'PH',
+                          minAmount: p.minAmount || 0,
+                          maxAmount: p.maxAmount || 0,
+                          profitAmount: p.profitAmount || p.profitPercent || 0,
+                          durationHours: p.durationHours || (p.durationDays ? p.durationDays * 24 : 8),
+                          description: p.description || '',
+                        });
+                        setIsAdding(true);
+                      }}
+                      className="p-2 bg-slate-900 border border-slate-800 hover:border-blue-500 text-slate-300 hover:text-white rounded-lg transition-all"
+                      title="Edit Plan"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setDeleteTarget(p)}
+                      className="p-2 bg-slate-900 border border-slate-800 hover:border-rose-500 text-slate-400 hover:text-rose-400 rounded-lg transition-all"
+                      title="Delete Plan"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-800">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Min – Max Range</span>
+                    <span className="font-mono text-xs font-semibold text-white tabular-nums">
+                      {formatCurrency(p.minAmount, currencyRef)} – {formatCurrency(p.maxAmount, currencyRef)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-slate-400 block">Duration</span>
+                    <span className="font-mono text-xs font-semibold text-slate-200 tabular-nums">
+                      {p.durationHours || p.durationDays * 24} Hours
+                    </span>
+                  </div>
+                  <div className="col-span-2 bg-[#070B14] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                    <span className="text-xs text-slate-400">Profit at Minimum</span>
+                    <span className="font-mono font-bold text-base text-emerald-400 tabular-nums">
+                      +{formatCurrency(p.profitAmount || 0, currencyRef)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Add / Edit Plan Modal */}
+      <AnimatePresence>
+        {isAdding && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-xl rounded-2xl p-6 sm:p-8 flex flex-col gap-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center">
+                <h3 className="text-xl font-display font-bold text-white">
+                  {editingPlan ? 'Edit Investment Plan' : 'Create Investment Plan'}
+                </h3>
+                <button
+                  onClick={() => {
+                    setIsAdding(false);
+                    setEditingPlan(null);
+                  }}
+                  className="p-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-slate-400">Target Country / Currency</label>
+                  <select
+                    value={formData.country}
+                    onChange={(e) => setFormData({ ...formData, country: e.target.value as CountryCode | 'ALL' })}
+                    className="bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none"
+                  >
+                    {COUNTRY_LIST.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.flag} {c.name} ({c.currency} {c.symbol})
+                      </option>
+                    ))}
+                    <option value="ALL">🌐 Universal (Show in All Countries)</option>
+                  </select>
+                </div>
+
+                <SettingsInput
+                  label="Plan Name"
+                  value={formData.name}
+                  placeholder="e.g., US Treasury Vault"
+                  onChange={(v) => setFormData({ ...formData, name: v })}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <SettingsInput
+                    label={`Min Amount (${activeFormCurrencyLabel})`}
+                    type="number"
+                    value={formData.minAmount.toString()}
+                    onChange={(v) => setFormData({ ...formData, minAmount: Number(v) })}
+                  />
+                  <SettingsInput
+                    label={`Max Amount (${activeFormCurrencyLabel})`}
+                    type="number"
+                    value={formData.maxAmount.toString()}
+                    onChange={(v) => setFormData({ ...formData, maxAmount: Number(v) })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <SettingsInput
+                      label={`Profit at Min (${activeFormCurrencyLabel})`}
+                      type="number"
+                      value={formData.profitAmount.toString()}
+                      onChange={(v) => setFormData({ ...formData, profitAmount: Number(v) })}
+                    />
+                    <p className="text-[11px] text-slate-500">Scales proportionally with deposit amount</p>
+                  </div>
+                  <SettingsInput
+                    label="Duration (Hours)"
+                    type="number"
+                    value={formData.durationHours.toString()}
+                    onChange={(v) => setFormData({ ...formData, durationHours: Number(v) })}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl mt-2 active:scale-[0.99] transition-all disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : editingPlan ? 'Update Plan' : 'Create Plan'}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Plan Confirmation Modal */}
+      <AnimatePresence>
+        {deleteTarget && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl"
+            >
+              <div className="space-y-2">
+                <h3 className="text-lg font-display font-bold text-white">Delete Investment Plan?</h3>
+                <p className="text-sm text-slate-400">
+                  Are you sure you want to permanently remove <span className="text-white font-semibold">{deleteTarget.name}</span>? Existing active cycles will continue unaffected.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setDeleteTarget(null)}
+                  className="flex-1 py-2.5 bg-slate-900 border border-slate-700 text-slate-300 font-semibold text-xs rounded-xl hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDeletePlan}
+                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl"
+                >
+                  Delete Plan
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
-const StatsCard = ({ label, value, icon, color }: { label: string, value: string, icon: React.ReactNode, color: string }) => (
-  <div className="bg-brand-muted/50 border border-white/5 p-8 rounded-[32px] flex flex-col gap-4">
-    <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center bg-white/5", color)}>
-      {icon}
-    </div>
-    <div className="flex flex-col">
-      <span className="text-[10px] uppercase font-black tracking-widest text-gray-500 mb-1">{label}</span>
-      <span className="text-3xl sm:text-4xl font-mono font-bold tracking-tighter break-all">{value}</span>
-    </div>
-  </div>
-);
+// --- Users ---
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
+  const [adjustModal, setAdjustModal] = useState<{ user: any; mode: 'credit' | 'debit' } | null>(null);
+  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjusting, setAdjusting] = useState(false);
 
   useEffect(() => {
     const q = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, s => setUsers(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, 'users'));
+    return onSnapshot(
+      q,
+      (s) => setUsers(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'users')
+    );
   }, []);
 
-    const adjustBalance = async (uid: string, amount: number) => {
-        try {
-            await updateDoc(doc(db, 'users', uid), { balance: increment(amount) });
-        } catch (err: any) {
-            handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
-        }
-    };
+  const adjustBalance = async (uid: string, amount: number) => {
+    try {
+      await updateDoc(doc(db, 'users', uid), { balance: increment(amount) });
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
+    }
+  };
+
+  const handleCustomAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustModal || !adjustAmount) return;
+    const val = Math.abs(Number(adjustAmount));
+    if (!val || val <= 0) return;
+    setAdjusting(true);
+    await adjustBalance(adjustModal.user.id, adjustModal.mode === 'credit' ? val : -val);
+    setAdjusting(false);
+    setAdjustModal(null);
+    setAdjustAmount('');
+  };
+
+  const filtered = users.filter(
+    (u) =>
+      (u.username || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.country || '').toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <div className="flex flex-col gap-8">
-      <h2 className="text-3xl font-bold">Manage Users</h2>
-      <div className="overflow-x-auto -mx-6 px-6">
-        <table className="w-full text-left border-separate border-spacing-y-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-display font-bold text-white">Manage Users</h2>
+          <p className="text-sm text-slate-400">Balances reflect each account&apos;s registered regional currency.</p>
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search username, email, country..."
+            className="w-full bg-[#0E1525] border border-slate-800 focus:border-blue-500 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-separate border-spacing-y-2.5">
           <thead>
-            <tr className="text-[10px] uppercase font-black tracking-widest text-gray-500">
-              <th className="px-4 pb-2">User</th>
-              <th className="px-4 pb-2">Balance</th>
-              <th className="px-4 pb-2">Referred By</th>
-              <th className="px-4 pb-2">Role</th>
-              <th className="px-4 pb-2 text-right">Actions</th>
+            <tr className="text-xs font-medium text-slate-400">
+              <th className="px-4 pb-1">User</th>
+              <th className="px-4 pb-1">Region</th>
+              <th className="px-4 pb-1">Balance</th>
+              <th className="px-4 pb-1">Referred By</th>
+              <th className="px-4 pb-1">Role</th>
+              <th className="px-4 pb-1 text-right">Adjust Wallet</th>
             </tr>
           </thead>
           <tbody>
-            {users.map(u => (
-              <tr key={u.id} className="bg-brand-muted/50 border border-white/5 transition-all hover:bg-white/5 group">
-                <td className="px-4 py-6 rounded-l-3xl">
-                  <div className="flex flex-col">
-                    <span className="font-bold text-sm">{u.username}</span>
-                    <span className="text-[10px] text-gray-500 font-mono">{u.email}</span>
-                    <span className="text-[8px] text-brand-primary font-bold uppercase mt-1">Code: {u.referralCode}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-6 font-mono text-brand-primary font-bold">{formatCurrency(u.balance)}</td>
-                <td className="px-4 py-6">
-                  <span className="text-[10px] text-gray-400 font-bold uppercase">{u.referredBy || 'Organic'}</span>
-                </td>
-                <td className="px-4 py-6">
-                   <span className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full", u.role === 'admin' ? 'bg-red-500/10 text-red-400' : 'bg-gray-500/10 text-gray-400')}>
-                    {u.role}
-                   </span>
-                </td>
-                <td className="px-4 py-6 rounded-r-3xl text-right flex items-center justify-end gap-2 h-full">
-                  <button onClick={() => adjustBalance(u.id, 1000)} className="p-2 bg-green-500/10 text-green-400 rounded-lg"><Plus className="w-4 h-4"/></button>
-                  <button onClick={() => adjustBalance(u.id, -1000)} className="p-2 bg-red-500/10 text-red-400 rounded-lg"><Check className="w-4 h-4 rotate-180"/></button>
-                </td>
-              </tr>
-            ))}
+            {filtered.map((u) => {
+              const info = getCountryInfo(u.currency || u.country || 'PH');
+              return (
+                <tr key={u.id} className="bg-[#0E1525] border border-slate-800 hover:bg-slate-800/40 transition-colors">
+                  <td className="px-4 py-4 rounded-l-xl border-y border-l border-slate-800">
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-sm text-white">{u.username}</span>
+                      <span className="text-xs text-slate-400 font-mono">{u.email}</span>
+                      <span className="text-[11px] text-blue-400 font-mono mt-0.5">Code: {u.referralCode}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4 border-y border-slate-800">
+                    <div className="flex items-center gap-2 text-xs text-slate-200">
+                      <span>{info.flag}</span>
+                      <span>{info.shortName}</span>
+                      <span className="font-mono text-slate-400">({info.currency})</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4 border-y border-slate-800 font-mono text-emerald-400 font-bold tabular-nums">
+                    {formatCurrency(u.balance || 0, info.code)}
+                  </td>
+                  <td className="px-4 py-4 border-y border-slate-800">
+                    <span className="text-xs text-slate-400">{u.referredBy || 'Direct'}</span>
+                  </td>
+                  <td className="px-4 py-4 border-y border-slate-800">
+                    <span
+                      className={cn(
+                        'text-[11px] font-semibold px-2.5 py-1 rounded-lg',
+                        u.role === 'admin' ? 'bg-rose-500/15 text-rose-400' : 'bg-slate-800 text-slate-300'
+                      )}
+                    >
+                      {u.role}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 rounded-r-xl border-y border-r border-slate-800 text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => {
+                          setAdjustModal({ user: u, mode: 'credit' });
+                          setAdjustAmount(String(info.defaultMinDeposit));
+                        }}
+                        className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 rounded-lg text-xs font-semibold flex items-center gap-1"
+                        title="Credit balance"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Credit
+                      </button>
+                      <button
+                        onClick={() => {
+                          setAdjustModal({ user: u, mode: 'debit' });
+                          setAdjustAmount(String(info.defaultMinDeposit));
+                        }}
+                        className="px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 rounded-lg text-xs font-semibold flex items-center gap-1"
+                        title="Debit balance"
+                      >
+                        <Minus className="w-3.5 h-3.5" /> Debit
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
+
+      {/* Custom Balance Adjustment Modal */}
+      <AnimatePresence>
+        {adjustModal && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl"
+            >
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-display font-bold text-white">
+                  {adjustModal.mode === 'credit' ? 'Credit' : 'Debit'} {adjustModal.user.username}
+                </h3>
+                <button
+                  onClick={() => setAdjustModal(null)}
+                  className="p-2 bg-slate-900 rounded-lg text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleCustomAdjust} className="space-y-4">
+                {(() => {
+                  const info = getCountryInfo(adjustModal.user.currency || adjustModal.user.country || 'PH');
+                  return (
+                    <>
+                      <p className="text-xs text-slate-400">
+                        Account Currency: {info.flag} {info.currency} · Current Balance:{' '}
+                        <span className="text-white font-mono font-bold">
+                          {formatCurrency(adjustModal.user.balance || 0, info.code)}
+                        </span>
+                      </p>
+                      <SettingsInput
+                        label={`Amount (${info.currency} ${info.symbol})`}
+                        type="number"
+                        value={adjustAmount}
+                        onChange={setAdjustAmount}
+                      />
+                    </>
+                  );
+                })()}
+                <button
+                  type="submit"
+                  disabled={adjusting}
+                  className={cn(
+                    'w-full py-3 rounded-xl font-semibold text-sm text-white transition-all',
+                    adjustModal.mode === 'credit'
+                      ? 'bg-emerald-600 hover:bg-emerald-500'
+                      : 'bg-rose-600 hover:bg-rose-500'
+                  )}
+                >
+                  {adjusting ? 'Updating...' : `Confirm ${adjustModal.mode === 'credit' ? 'Credit' : 'Debit'}`}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
+// --- Deposits ---
+
 const AdminDeposits = () => {
   const [deposits, setDeposits] = useState<any[]>([]);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const q = query(collection(db, 'deposits'), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, s => setDeposits(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, 'deposits'));
+    return onSnapshot(
+      q,
+      (s) => setDeposits(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'deposits')
+    );
   }, []);
 
   const handleAction = async (dep: any, action: 'approved' | 'rejected') => {
     try {
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'deposits', dep.id), { status: action, reviewedAt: serverTimestamp() });
-        if (action === 'approved') {
-          batch.update(doc(db, 'users', dep.userId), { balance: increment(dep.amount) });
-        }
-        await batch.commit();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'deposits', dep.id), { status: action, reviewedAt: serverTimestamp() });
+      if (action === 'approved') {
+        batch.update(doc(db, 'users', dep.userId), { balance: increment(dep.amount) });
+      }
+      await batch.commit();
     } catch (err: any) {
-        handleFirestoreError(err, OperationType.WRITE, 'deposits/batch');
+      handleFirestoreError(err, OperationType.WRITE, 'deposits/batch');
     }
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <h2 className="text-3xl font-bold">Deposits Approval</h2>
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {deposits.map(d => (
-          <div key={d.id} className="bg-brand-muted/50 border border-white/5 rounded-3xl p-6 flex flex-col gap-6">
-            <div className="flex justify-between items-start">
-              <div className="flex flex-col">
-                <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest leading-none mb-1">User</span>
-                <span className="font-bold text-lg">{d.username}</span>
-                <span className="text-[10px] text-gray-500 mt-1 uppercase font-bold">
-                  {d.createdAt ? format(d.createdAt.toDate?.() || new Date(d.createdAt), 'PPP pp') : 'Pending'}
-                </span>
-              </div>
-              <div className="text-right flex flex-col items-end">
-                <span className="text-2xl font-mono font-black text-brand-primary">{formatCurrency(d.amount)}</span>
-                <span className={cn("text-[9px] font-black uppercase px-2 py-1 rounded-full mt-1", d.status === 'pending' ? 'bg-orange-500/10 text-orange-400' : d.status === 'approved' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400')}>
-                  {d.status}
-                </span>
-              </div>
-            </div>
-
-            <div className="h-48 bg-black/50 rounded-2xl overflow-hidden relative group">
-              <img src={d.proofUrl} className="w-full h-full object-cover transition-transform group-hover:scale-110" alt="Proof" />
-              <button 
-                onClick={() => window.open(d.proofUrl, '_blank')}
-                className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
-              >
-                <Eye className="w-8 h-8 text-white" />
-              </button>
-            </div>
-
-            {d.status === 'pending' && (
-              <div className="flex gap-3">
-                <button onClick={() => handleAction(d, 'approved')} className="flex-1 py-4 bg-green-500 text-black font-black uppercase tracking-widest rounded-2xl transition-all active:scale-95">Approve</button>
-                <button onClick={() => handleAction(d, 'rejected')} className="flex-1 py-4 bg-white/5 border border-white/10 text-red-500 font-bold uppercase tracking-widest rounded-2xl transition-all active:scale-95">Reject</button>
-              </div>
-            )}
-          </div>
-        ))}
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-3xl font-display font-bold text-white">Deposits Approval</h2>
+        <p className="text-sm text-slate-400">Verify uploaded payment proofs across all country gateways.</p>
       </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        {deposits.map((d) => {
+          const info = getCountryInfo(d.currency || d.country || 'PH');
+          return (
+            <div key={d.id} className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5">
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2 text-xs text-blue-400 font-medium mb-1">
+                    <span>{info.flag}</span>
+                    <span>{info.currency}</span>
+                    {d.paymentMethod && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{d.paymentMethod}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="font-bold text-lg text-white">{d.username}</span>
+                  <span className="text-xs text-slate-400 mt-0.5">
+                    {d.createdAt ? format(d.createdAt.toDate?.() || new Date(d.createdAt), 'PPP pp') : 'Pending'}
+                  </span>
+                </div>
+                <div className="text-right flex flex-col items-end">
+                  <span className="text-2xl font-mono font-bold text-emerald-400 tabular-nums">
+                    {formatCurrency(d.amount, info.code)}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-xs font-semibold px-2.5 py-0.5 rounded-lg mt-1 capitalize',
+                      d.status === 'pending'
+                        ? 'bg-amber-500/15 text-amber-400'
+                        : d.status === 'approved'
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : 'bg-rose-500/15 text-rose-400'
+                    )}
+                  >
+                    {d.status}
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-48 bg-[#070B14] border border-slate-800 rounded-xl overflow-hidden relative group">
+                <img
+                  src={d.proofUrl}
+                  className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                  alt="Deposit proof"
+                />
+                <button
+                  onClick={() => setPreviewUrl(d.proofUrl)}
+                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition-opacity text-xs font-semibold text-white"
+                >
+                  <Eye className="w-5 h-5" /> View Receipt
+                </button>
+              </div>
+
+              {d.status === 'pending' && (
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => handleAction(d, 'approved')}
+                    className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all"
+                  >
+                    Approve Deposit
+                  </button>
+                  <button
+                    onClick={() => handleAction(d, 'rejected')}
+                    className="flex-1 py-3 bg-slate-900 border border-slate-700 hover:border-rose-500 text-rose-400 font-semibold text-sm rounded-xl transition-all"
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Receipt Lightbox Modal */}
+      <AnimatePresence>
+        {previewUrl && (
+          <div
+            onClick={() => setPreviewUrl(null)}
+            className="fixed inset-0 bg-black/90 backdrop-blur-md z-[110] flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-3xl w-full bg-[#0E1525] border border-slate-800 rounded-2xl p-4"
+            >
+              <button
+                onClick={() => setPreviewUrl(null)}
+                className="absolute top-3 right-3 p-2 bg-slate-900 text-white rounded-xl hover:bg-slate-800 z-10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <img src={previewUrl} alt="Receipt Full View" className="w-full max-h-[80vh] object-contain rounded-xl" />
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
+// --- Withdrawals ---
+
 const AdminWithdrawals = () => {
-    const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
 
-    useEffect(() => {
-      const q = query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc'));
-      return onSnapshot(q, s => setWithdrawals(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, 'withdrawals'));
-    }, []);
+  useEffect(() => {
+    const q = query(collection(db, 'withdrawals'), orderBy('createdAt', 'desc'));
+    return onSnapshot(
+      q,
+      (s) => setWithdrawals(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'withdrawals')
+    );
+  }, []);
 
-    const handleAction = async (wit: any, action: 'approved' | 'rejected') => {
-      try {
-          const batch = writeBatch(db);
-          batch.update(doc(db, 'withdrawals', wit.id), { status: action });
-          // If rejected, refund the balance (already deducted on request)
-          if (action === 'rejected') {
-            batch.update(doc(db, 'users', wit.userId), { balance: increment(wit.amount) });
-          }
-          await batch.commit();
-      } catch (err: any) {
-          handleFirestoreError(err, OperationType.WRITE, 'withdrawals/batch');
+  const handleAction = async (wit: any, action: 'approved' | 'rejected') => {
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'withdrawals', wit.id), { status: action });
+      if (action === 'rejected') {
+        batch.update(doc(db, 'users', wit.userId), { balance: increment(wit.amount) });
       }
-    };
+      await batch.commit();
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'withdrawals/batch');
+    }
+  };
 
-    return (
-      <div className="flex flex-col gap-8">
-        <h2 className="text-3xl font-bold">Withdrawals Approval</h2>
-        <div className="flex flex-col gap-4">
-          {withdrawals.map(w => (
-            <div key={w.id} className="bg-brand-muted/50 border border-white/5 rounded-[32px] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex flex-col gap-1 pr-4 border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0">
-                <span className="text-[10px] text-gray-500 font-black uppercase">Recipient</span>
-                <span className="font-bold">{w.username}</span>
-                <span className="text-xs text-gray-400">{w.bankDetails}</span>
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-3xl font-display font-bold text-white">Withdrawals Approval</h2>
+        <p className="text-sm text-slate-400">Process user payouts in their local country currency.</p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {withdrawals.map((w) => {
+          const info = getCountryInfo(w.currency || w.country || 'PH');
+          return (
+            <div
+              key={w.id}
+              className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
+            >
+              <div className="flex flex-col gap-1 md:border-r md:border-slate-800 md:pr-6">
+                <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
+                  <span>{info.flag}</span>
+                  <span>{info.currency}</span>
+                </div>
+                <span className="font-bold text-white">{w.username}</span>
+                <span className="text-xs text-slate-400 break-all max-w-md">{w.bankDetails}</span>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-gray-400 font-black uppercase">Payout Details</span>
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col">
-                    <span className="text-[9px] text-gray-500 uppercase">Gross</span>
-                    <span className="font-mono text-sm line-through opacity-50">{formatCurrency(w.amount)}</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-[9px] text-green-500 uppercase">Net (After Fee)</span>
-                    <span className="font-mono text-xl font-black text-brand-primary">{formatCurrency(w.netAmount)}</span>
-                  </div>
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Gross</span>
+                  <span className="font-mono text-sm line-through text-slate-500 tabular-nums">
+                    {formatCurrency(w.amount, info.code)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-emerald-400 block">Net Payout</span>
+                  <span className="font-mono text-xl font-bold text-white tabular-nums">
+                    {formatCurrency(w.netAmount, info.code)}
+                  </span>
                 </div>
               </div>
 
               <div className="flex gap-2">
                 {w.status === 'pending' ? (
                   <>
-                    <button onClick={() => handleAction(w, 'approved')} className="p-4 bg-white text-black rounded-2xl font-black uppercase text-[10px] tracking-widest active:scale-95">Complete Transfer</button>
-                    <button onClick={() => handleAction(w, 'rejected')} className="p-4 bg-red-500/10 text-red-500 border border-red-500/20 rounded-2xl font-black uppercase text-[10px] tracking-widest active:scale-95">Reject</button>
+                    <button
+                      onClick={() => handleAction(w, 'approved')}
+                      className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-xs transition-all"
+                    >
+                      Complete Transfer
+                    </button>
+                    <button
+                      onClick={() => handleAction(w, 'rejected')}
+                      className="px-4 py-2.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 rounded-xl font-semibold text-xs transition-all"
+                    >
+                      Reject
+                    </button>
                   </>
                 ) : (
-                  <span className={cn("px-6 py-3 rounded-full text-xs font-black uppercase tracking-widest", w.status === 'approved' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400')}>
+                  <span
+                    className={cn(
+                      'px-4 py-2 rounded-xl text-xs font-semibold capitalize',
+                      w.status === 'approved' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                    )}
+                  >
                     {w.status}
                   </span>
                 )}
               </div>
             </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// --- Country Payment Methods & Global Settings ---
+
+const AdminSettings = () => {
+  const [settings, setSettings] = useState<SystemSettings>({
+    gcashName: '',
+    gcashNumber: '',
+    withdrawalFeePercent: 10,
+    minWithdrawal: 1000,
+    maxWithdrawal: 100000,
+    referralBonus: 2000,
+    whatsappAdmin: '',
+    whatsappGroup: '',
+    countryConfigs: {},
+  });
+  const [selectedCountry, setSelectedCountry] = useState<CountryCode>('US');
+  const [loading, setLoading] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+
+  // Payment method editor state
+  const [editingMethod, setEditingMethod] = useState<CountryPaymentMethod | null>(null);
+  const [methodModalOpen, setMethodModalOpen] = useState(false);
+  const [methodForm, setMethodForm] = useState<CountryPaymentMethod>({
+    id: '',
+    name: '',
+    accountName: '',
+    accountNumber: '',
+    bankOrNetwork: '',
+    instructions: '',
+    isActive: true,
+  });
+
+  useEffect(() => {
+    getDoc(doc(db, 'settings', 'global')).then((s) => {
+      if (s.exists()) {
+        setSettings((prev) => ({ ...prev, ...(s.data() as SystemSettings) }));
+      }
+    });
+  }, []);
+
+  const currentCountryInfo = COUNTRIES[selectedCountry];
+  const currentConfig: CountryAdminConfig = getCountryConfig(selectedCountry, settings);
+
+  const updateSelectedCountryConfig = (patch: Partial<CountryAdminConfig>) => {
+    setSettings((prev) => ({
+      ...prev,
+      countryConfigs: {
+        ...(prev.countryConfigs || {}),
+        [selectedCountry]: {
+          ...currentConfig,
+          ...patch,
+        },
+      },
+    }));
+  };
+
+  const openAddMethod = () => {
+    setEditingMethod(null);
+    setMethodForm({
+      id: `${selectedCountry.toLowerCase()}-${Date.now()}`,
+      name: '',
+      accountName: '',
+      accountNumber: '',
+      bankOrNetwork: '',
+      instructions: '',
+      isActive: true,
+    });
+    setMethodModalOpen(true);
+  };
+
+  const openEditMethod = (method: CountryPaymentMethod) => {
+    setEditingMethod(method);
+    setMethodForm({ ...method });
+    setMethodModalOpen(true);
+  };
+
+  const handleSaveMethod = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!methodForm.name.trim() || !methodForm.accountName.trim() || !methodForm.accountNumber.trim()) {
+      return;
+    }
+
+    const existing = currentConfig.paymentMethods || [];
+    const updatedList = editingMethod
+      ? existing.map((m) => (m.id === editingMethod.id ? { ...methodForm } : m))
+      : [...existing, { ...methodForm, id: methodForm.id || `${selectedCountry.toLowerCase()}-${Date.now()}` }];
+
+    updateSelectedCountryConfig({ paymentMethods: updatedList });
+    setMethodModalOpen(false);
+    setEditingMethod(null);
+  };
+
+  const toggleMethodActive = (id: string) => {
+    const updatedList = currentConfig.paymentMethods.map((m) =>
+      m.id === id ? { ...m, isActive: !m.isActive } : m
+    );
+    updateSelectedCountryConfig({ paymentMethods: updatedList });
+  };
+
+  const deleteMethod = (id: string) => {
+    const updatedList = currentConfig.paymentMethods.filter((m) => m.id !== id);
+    updateSelectedCountryConfig({ paymentMethods: updatedList });
+  };
+
+  const saveSettings = async () => {
+    setLoading(true);
+    setSaveFeedback(null);
+    try {
+      const phConfig = getCountryConfig('PH', settings);
+      const firstPhMethod = phConfig.paymentMethods.find((m) => m.isActive) || phConfig.paymentMethods[0];
+
+      const payload: SystemSettings = {
+        ...settings,
+        gcashName: firstPhMethod?.accountName || settings.gcashName || '',
+        gcashNumber: firstPhMethod?.accountNumber || settings.gcashNumber || '',
+        minWithdrawal: phConfig.minWithdrawal,
+        maxWithdrawal: phConfig.maxWithdrawal,
+        withdrawalFeePercent: phConfig.withdrawalFeePercent,
+        referralBonus: phConfig.referralBonus,
+      };
+
+      await setDoc(doc(db, 'settings', 'global'), payload);
+      setSettings(payload);
+      setSaveFeedback({
+        type: 'success',
+        msg: `Saved regional settings & payment methods (${currentCountryInfo.flag} ${currentCountryInfo.shortName} updated).`,
+      });
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/global');
+      setSaveFeedback({ type: 'error', msg: err.message || 'Failed to save settings.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-display font-bold text-white">Region & Payment Settings</h2>
+          <p className="text-sm text-slate-400">
+            Configure local deposit channels, fees, limits, and bonuses independently for each country.
+          </p>
+        </div>
+        <button
+          onClick={saveSettings}
+          disabled={loading}
+          className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl flex items-center gap-2 shadow-lg shadow-blue-600/20 self-start sm:self-auto disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" /> {loading ? 'Saving...' : 'Save All Changes'}
+        </button>
+      </div>
+
+      {saveFeedback && (
+        <div
+          className={cn(
+            'p-4 rounded-xl border flex items-center gap-3 text-sm',
+            saveFeedback.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          )}
+        >
+          {saveFeedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{saveFeedback.msg}</span>
+        </div>
+      )}
+
+      {/* Country Selector Tabs */}
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-4 space-y-3">
+        <span className="text-xs font-medium text-slate-400 block">Select Country Configuration</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+          {COUNTRY_LIST.map((c) => (
+            <button
+              key={c.code}
+              type="button"
+              onClick={() => setSelectedCountry(c.code)}
+              className={cn(
+                'p-3 rounded-xl border text-left transition-all flex flex-col gap-1',
+                selectedCountry === c.code
+                  ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20'
+                  : 'bg-[#070B14] border-slate-800 text-slate-400 hover:text-white'
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-lg">{c.flag}</span>
+                <span className="text-[11px] font-mono font-bold">{c.currency}</span>
+              </div>
+              <span className="text-xs font-semibold truncate">{c.shortName}</span>
+            </button>
           ))}
         </div>
       </div>
-    );
-};
 
-const AdminSettings = () => {
-    const [settings, setSettings] = useState<any>({
-      gcashName: '', gcashNumber: '', withdrawalFeePercent: 10, minWithdrawal: 1000, 
-      maxWithdrawal: 100000, referralBonus: 2000, whatsappAdmin: '', whatsappGroup: ''
-    });
-    const [loading, setLoading] = useState(false);
-
-    useEffect(() => {
-      getDoc(doc(db, 'settings', 'global')).then(s => s.exists() && setSettings(s.data()));
-    }, []);
-
-    const saveSettings = async () => {
-      setLoading(true);
-      await setDoc(doc(db, 'settings', 'global'), settings);
-      setLoading(false);
-      alert('Settings saved successfully!');
-    };
-
-    return (
-      <div className="flex flex-col gap-10">
-        <div className="flex justify-between items-center">
-            <h2 className="text-3xl font-bold">Global Configuration</h2>
-            <button onClick={saveSettings} disabled={loading} className="px-8 py-3 bg-brand-primary text-black font-black uppercase tracking-widest rounded-2xl flex items-center gap-2">
-                <Save className="w-5 h-5"/> {loading ? 'Saving...' : 'Save Changes'}
-            </button>
+      {/* Selected Country Payment Methods */}
+      <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">{currentCountryInfo.flag}</span>
+            <div>
+              <h3 className="text-lg font-display font-bold text-white">
+                {currentCountryInfo.name} Payment Methods ({currentCountryInfo.currency})
+              </h3>
+              <p className="text-xs text-slate-400">
+                Shown to {currentCountryInfo.shortName} users on the Deposit page. Click &quot;Save All Changes&quot; after editing.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openAddMethod}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center gap-2 self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" /> Add Payment Method
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <SettingsBox title="Payment (GCash)">
-                <SettingsInput label="Account Name" value={settings.gcashName} onChange={v => setSettings({...settings, gcashName: v})} />
-                <SettingsInput label="Account Number" value={settings.gcashNumber} onChange={v => setSettings({...settings, gcashNumber: v})} />
-            </SettingsBox>
-            
-            <SettingsBox title="Fees & Limits">
-                <SettingsInput label="Withdrawal Fee (%)" value={(settings.withdrawalFeePercent ?? '').toString()} onChange={v => setSettings({...settings, withdrawalFeePercent: Number(v)})} type="number" />
-                <div className="grid grid-cols-2 gap-4">
-                    <SettingsInput label="Min Withdraw" value={(settings.minWithdrawal ?? '').toString()} onChange={v => setSettings({...settings, minWithdrawal: Number(v)})} type="number" />
-                    <SettingsInput label="Max Withdraw" value={(settings.maxWithdrawal ?? '').toString()} onChange={v => setSettings({...settings, maxWithdrawal: Number(v)})} type="number" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {currentConfig.paymentMethods.map((method) => (
+            <div
+              key={method.id}
+              className={cn(
+                'p-5 rounded-xl border flex flex-col gap-3 transition-all',
+                method.isActive
+                  ? 'bg-[#070B14] border-slate-800'
+                  : 'bg-[#070B14]/50 border-slate-800/50 opacity-60'
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm text-white">{method.name}</h4>
+                    {method.bankOrNetwork && <p className="text-xs text-blue-400">{method.bankOrNetwork}</p>}
+                  </div>
                 </div>
-            </SettingsBox>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleMethodActive(method.id)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold',
+                      method.isActive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                    )}
+                  >
+                    {method.isActive ? 'Active' : 'Paused'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditMethod(method)}
+                    className="p-1.5 bg-slate-900 border border-slate-800 text-slate-300 hover:text-white rounded-lg"
+                    title="Edit method"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteMethod(method.id)}
+                    className="p-1.5 bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400 rounded-lg"
+                    title="Delete method"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
 
-            <SettingsBox title="Bonuses">
-                <SettingsInput label="Referral Bonus (PHP)" value={(settings.referralBonus ?? '').toString()} onChange={v => setSettings({...settings, referralBonus: Number(v)})} type="number" />
-            </SettingsBox>
+              <div className="grid grid-cols-2 gap-3 text-xs bg-[#0E1525] p-3 rounded-lg border border-slate-800/80">
+                <div>
+                  <span className="text-[10px] text-slate-400 block">Account Holder</span>
+                  <span className="font-semibold text-white">{method.accountName}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 block">Account / Wallet</span>
+                  <span className="font-mono text-white break-all">{method.accountNumber}</span>
+                </div>
+              </div>
 
-            <SettingsBox title="Links">
-                <SettingsInput label="WhatsApp Admin Link" value={settings.whatsappAdmin} onChange={v => setSettings({...settings, whatsappAdmin: v})} />
-                <SettingsInput label="WhatsApp Group Link" value={settings.whatsappGroup} onChange={v => setSettings({...settings, whatsappGroup: v})} />
-            </SettingsBox>
+              {method.instructions && <p className="text-xs text-slate-400">{method.instructions}</p>}
+            </div>
+          ))}
         </div>
       </div>
-    );
+
+      {/* Limits & Bonuses + Global Support */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <SettingsBox title={`${currentCountryInfo.flag} ${currentCountryInfo.shortName} Limits & Fees (${currentCountryInfo.currency})`}>
+          <div className="grid grid-cols-2 gap-4">
+            <SettingsInput
+              label={`Min Deposit (${currentCountryInfo.symbol})`}
+              type="number"
+              value={currentConfig.minDeposit.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ minDeposit: Math.max(50, Number(v)) })}
+            />
+            <SettingsInput
+              label="Withdrawal Fee (%)"
+              type="number"
+              value={currentConfig.withdrawalFeePercent.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ withdrawalFeePercent: Number(v) })}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <SettingsInput
+              label={`Min Withdraw (${currentCountryInfo.symbol})`}
+              type="number"
+              value={currentConfig.minWithdrawal.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ minWithdrawal: Math.max(50, Number(v)) })}
+            />
+            <SettingsInput
+              label={`Max Withdraw (${currentCountryInfo.symbol})`}
+              type="number"
+              value={currentConfig.maxWithdrawal.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ maxWithdrawal: Number(v) })}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <SettingsInput
+              label={`Min Loan (${currentCountryInfo.symbol})`}
+              type="number"
+              value={currentConfig.minLoan.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ minLoan: Number(v) })}
+            />
+            <SettingsInput
+              label={`Max Loan (${currentCountryInfo.symbol})`}
+              type="number"
+              value={currentConfig.maxLoan.toString()}
+              onChange={(v) => updateSelectedCountryConfig({ maxLoan: Number(v) })}
+            />
+          </div>
+          <SettingsInput
+            label={`Referral Bonus (${currentCountryInfo.symbol})`}
+            type="number"
+            value={currentConfig.referralBonus.toString()}
+            onChange={(v) => updateSelectedCountryConfig({ referralBonus: Number(v) })}
+          />
+          <p className="text-[11px] text-slate-500">
+            Note: Minimum deposit and withdrawal thresholds are clamped to at least 50 units for platform compliance.
+          </p>
+        </SettingsBox>
+
+        <SettingsBox title="Global Support Channels">
+          <SettingsInput
+            label="WhatsApp Admin Link"
+            value={settings.whatsappAdmin || ''}
+            placeholder="https://wa.me/..."
+            onChange={(v) => setSettings({ ...settings, whatsappAdmin: v })}
+          />
+          <SettingsInput
+            label="WhatsApp Group Link"
+            value={settings.whatsappGroup || ''}
+            placeholder="https://chat.whatsapp.com/..."
+            onChange={(v) => setSettings({ ...settings, whatsappGroup: v })}
+          />
+          <div className="bg-[#070B14] border border-slate-800 rounded-xl p-4 space-y-1">
+            <p className="text-xs font-semibold text-white">Philippines Legacy Sync Active</p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              The primary active payment method for Philippines (PH) automatically syncs to legacy top-level fields so older accounts remain seamlessly supported.
+            </p>
+          </div>
+        </SettingsBox>
+      </div>
+
+      {/* Add / Edit Payment Method Modal */}
+      <AnimatePresence>
+        {methodModalOpen && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-[#0E1525] border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-2xl"
+            >
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-display font-bold text-white">
+                  {editingMethod ? 'Edit Payment Method' : `Add ${currentCountryInfo.shortName} Payment Method`}
+                </h3>
+                <button
+                  onClick={() => setMethodModalOpen(false)}
+                  className="p-2 bg-slate-900 rounded-lg text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveMethod} className="space-y-4">
+                <SettingsInput
+                  label="Gateway / Method Name"
+                  placeholder="e.g., Zelle Instant, GCash, SEPA, USDT TRC20"
+                  value={methodForm.name}
+                  onChange={(v) => setMethodForm({ ...methodForm, name: v })}
+                />
+                <SettingsInput
+                  label="Account Holder Name"
+                  placeholder="e.g., Freedom Capital LLC"
+                  value={methodForm.accountName}
+                  onChange={(v) => setMethodForm({ ...methodForm, accountName: v })}
+                />
+                <SettingsInput
+                  label="Account Number / Email / IBAN / Wallet"
+                  placeholder="e.g., treasury@freedomcapital.us or 09123456789"
+                  value={methodForm.accountNumber}
+                  onChange={(v) => setMethodForm({ ...methodForm, accountNumber: v })}
+                />
+                <SettingsInput
+                  label="Bank / Network (Optional)"
+                  placeholder="e.g., Chase Bank · Routing 021000021"
+                  value={methodForm.bankOrNetwork || ''}
+                  onChange={(v) => setMethodForm({ ...methodForm, bankOrNetwork: v })}
+                />
+                <SettingsInput
+                  label="Deposit Instructions (Optional)"
+                  placeholder="e.g., Include your username as memo and upload confirmation screenshot."
+                  value={methodForm.instructions || ''}
+                  onChange={(v) => setMethodForm({ ...methodForm, instructions: v })}
+                />
+
+                <label className="flex items-center gap-3 text-sm text-slate-300 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={methodForm.isActive}
+                    onChange={(e) => setMethodForm({ ...methodForm, isActive: e.target.checked })}
+                    className="rounded border-slate-700 bg-slate-900 text-blue-600"
+                  />
+                  <span>Active (visible to {currentCountryInfo.shortName} users)</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl"
+                >
+                  {editingMethod ? 'Update Method' : 'Add Method'}
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 };
 
-const SettingsBox = ({ title, children }: { title: string, children: React.ReactNode }) => (
-    <div className="bg-brand-muted/50 border border-white/5 rounded-[32px] p-8 flex flex-col gap-6">
-        <h4 className="text-sm font-black uppercase tracking-widest text-gray-500 border-b border-white/5 pb-4">{title}</h4>
-        {children}
-    </div>
+const SettingsBox = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col gap-5">
+    <h4 className="text-sm font-display font-bold text-white border-b border-slate-800 pb-3">{title}</h4>
+    {children}
+  </div>
 );
 
-const SettingsInput = ({ label, value, onChange, type='text' }: { label: string, value: string, onChange: (v: string) => void, type?: string }) => (
-    <div className="flex flex-col gap-2">
-        <label className="text-[10px] uppercase font-bold text-gray-600 tracking-widest ml-1">{label}</label>
-        <input 
-            type={type} 
-            value={value} 
-            onChange={e => onChange(e.target.value)} 
-            className="bg-white/5 border border-white/10 rounded-xl p-4 text-sm font-medium outline-none focus:border-brand-primary/30"
-        />
-    </div>
+const SettingsInput = ({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  placeholder?: string;
+}) => (
+  <div className="flex flex-col gap-1.5">
+    <label className="text-xs font-medium text-slate-400">{label}</label>
+    <input
+      type={type}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      className="bg-[#070B14] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-medium text-white outline-none transition-colors tabular-nums"
+    />
+  </div>
 );
+
+// --- Live Chats ---
 
 const AdminChats = () => {
-    const [chats, setChats] = useState<any[]>([]);
-    const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
-    const [messages, setMessages] = useState<any[]>([]);
-    const [replyText, setReplyText] = useState('');
+  const [chats, setChats] = useState<any[]>([]);
+  const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [replyText, setReplyText] = useState('');
 
-    useEffect(() => {
-      return onSnapshot(collection(db, 'chats'), s => setChats(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, 'chats'));
-    }, []);
-
-    useEffect(() => {
-      if (!selectedChatId) return;
-      const q = query(collection(db, 'chats', selectedChatId, 'messages'), orderBy('timestamp', 'asc'));
-      return onSnapshot(q, s => setMessages(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, `chats/${selectedChatId}/messages`));
-    }, [selectedChatId]);
-
-    const handleReply = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!replyText.trim() || !selectedChatId) return;
-        
-        const text = replyText;
-        setReplyText('');
-
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'chats', selectedChatId), {
-            lastMessage: text,
-            lastMessageAt: serverTimestamp(),
-            lastMessageSenderId: 'admin',
-            updatedAt: serverTimestamp()
-        });
-        
-        batch.set(doc(collection(db, 'chats', selectedChatId, 'messages')), {
-            text,
-            senderId: 'admin',
-            isAdmin: true,
-            timestamp: serverTimestamp()
-        });
-
-        await batch.commit();
-    };
-
-    return (
-        <div className="h-full flex flex-col lg:flex-row gap-6">
-            <div className="w-full lg:w-80 flex flex-col gap-4">
-                <h2 className="text-3xl font-bold">Support Inbox</h2>
-                <div className="flex flex-col gap-2 overflow-y-auto pr-2">
-                    {chats.map(c => (
-                        <button 
-                            key={c.id} 
-                            onClick={() => setSelectedChatId(c.id)}
-                            className={cn("p-5 rounded-3xl border text-left transition-all", selectedChatId === c.id ? "bg-brand-primary text-black border-brand-primary shadow-lg" : "bg-brand-muted/50 border-white/5 hover:bg-white/5")}
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className={cn("w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold", selectedChatId === c.id ? "bg-black text-white" : "bg-white/10 text-brand-primary")}>
-                                    {(c.username || c.id)[0].toUpperCase()}
-                                </div>
-                                <div className="flex flex-col overflow-hidden">
-                                    <span className="font-bold text-sm truncate">{c.username || c.id}</span>
-                                    <span className="text-[9px] uppercase font-bold opacity-60 truncate">{c.lastMessage || 'Active Chat'}</span>
-                                </div>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="flex-1 bg-brand-muted/50 border border-white/5 rounded-[40px] flex flex-col overflow-hidden min-h-[600px]">
-                {selectedChatId ? (
-                    <>
-                        <div className="p-6 border-b border-white/5 flex justify-between items-center">
-                            <span className="font-bold uppercase tracking-widest text-[10px] text-gray-500">Chatting with: {selectedChatId}</span>
-                            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        </div>
-                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                            {messages.map((m, i) => (
-                                <div key={i} className={cn("flex flex-col", m.isAdmin ? "items-end" : "items-start")}>
-                                    <div className={cn("max-w-[80%] p-4 rounded-3xl text-sm", m.isAdmin ? "bg-brand-primary text-black rounded-tr-none" : "bg-white/5 text-white rounded-tl-none border border-white/5")}>
-                                        {m.text}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                        <form onSubmit={handleReply} className="p-4 bg-black/30 border-t border-white/5 flex gap-3">
-                            <input 
-                                value={replyText} 
-                                onChange={e => setReplyText(e.target.value)}
-                                className="flex-1 bg-white/5 border border-white/10 rounded-2xl p-4 text-sm outline-none focus:border-brand-primary/30"
-                                placeholder="Write a reply..."
-                            />
-                            <button className="px-8 bg-brand-primary text-black font-black uppercase text-xs rounded-2xl">Send</button>
-                        </form>
-                    </>
-                ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center gap-6 p-20 opacity-30">
-                        <MessageSquare className="w-20 h-20" />
-                        <p className="text-sm font-bold uppercase tracking-[0.3em]">Select a chat to begin support</p>
-                    </div>
-                )}
-            </div>
-        </div>
+  useEffect(() => {
+    return onSnapshot(
+      collection(db, 'chats'),
+      (s) => setChats(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'chats')
     );
+  }, []);
+
+  useEffect(() => {
+    if (!selectedChatId) return;
+    const q = query(collection(db, 'chats', selectedChatId, 'messages'), orderBy('timestamp', 'asc'));
+    return onSnapshot(
+      q,
+      (s) => setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => handleFirestoreError(err, OperationType.LIST, `chats/${selectedChatId}/messages`)
+    );
+  }, [selectedChatId]);
+
+  const handleReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!replyText.trim() || !selectedChatId) return;
+
+    const text = replyText;
+    setReplyText('');
+
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'chats', selectedChatId), {
+      lastMessage: text,
+      lastMessageAt: serverTimestamp(),
+      lastMessageSenderId: 'admin',
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(doc(collection(db, 'chats', selectedChatId, 'messages')), {
+      text,
+      senderId: 'admin',
+      isAdmin: true,
+      timestamp: serverTimestamp(),
+    });
+
+    await batch.commit();
+  };
+
+  return (
+    <div className="h-full flex flex-col lg:flex-row gap-6">
+      <div className="w-full lg:w-80 flex flex-col gap-4">
+        <h2 className="text-3xl font-display font-bold text-white">Support Inbox</h2>
+        <div className="flex flex-col gap-2 overflow-y-auto pr-1">
+          {chats.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setSelectedChatId(c.id)}
+              className={cn(
+                'p-4 rounded-xl border text-left transition-all',
+                selectedChatId === c.id
+                  ? 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-600/20'
+                  : 'bg-[#0E1525] border-slate-800 hover:border-slate-700 text-slate-200'
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    'w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0',
+                    selectedChatId === c.id ? 'bg-white/20 text-white' : 'bg-slate-900 text-blue-400'
+                  )}
+                >
+                  {(c.username || c.id)[0].toUpperCase()}
+                </div>
+                <div className="flex flex-col overflow-hidden">
+                  <span className="font-semibold text-sm truncate">{c.username || c.id}</span>
+                  <span className="text-xs opacity-75 truncate">{c.lastMessage || 'Active Chat'}</span>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 bg-[#0E1525] border border-slate-800 rounded-2xl flex flex-col overflow-hidden min-h-[540px]">
+        {selectedChatId ? (
+          <>
+            <div className="p-5 border-b border-slate-800 flex justify-between items-center">
+              <span className="font-semibold text-xs text-slate-400">Conversation: {selectedChatId}</span>
+              <span className="text-xs font-medium text-emerald-400">Connected</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {messages.map((m, i) => (
+                <div key={i} className={cn('flex flex-col', m.isAdmin ? 'items-end' : 'items-start')}>
+                  <div
+                    className={cn(
+                      'max-w-[80%] px-4 py-3 rounded-2xl text-sm',
+                      m.isAdmin
+                        ? 'bg-blue-600 text-white rounded-tr-sm'
+                        : 'bg-[#070B14] text-slate-100 rounded-tl-sm border border-slate-800'
+                    )}
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleReply} className="p-4 bg-[#070B14] border-t border-slate-800 flex gap-3">
+              <input
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                className="flex-1 bg-[#0E1525] border border-slate-800 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none"
+                placeholder="Write a reply..."
+              />
+              <button className="px-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition-all">
+                Send
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 p-12 text-slate-500">
+            <MessageSquare className="w-14 h-14 opacity-50" />
+            <p className="text-sm font-medium">Select a user conversation to reply</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
+
+// --- Loans ---
 
 const AdminLoans = () => {
-    const [loans, setLoans] = useState<LoanApplication[]>([]);
-    const [filter, setFilter] = useState('all');
+  const [loans, setLoans] = useState<LoanApplication[]>([]);
+  const [filter, setFilter] = useState('all');
 
-    useEffect(() => {
-        const q = query(collection(db, 'loanApplications'), orderBy('createdAt', 'desc'));
-        return onSnapshot(q, s => setLoans(s.docs.map(d => ({id: d.id, ...d.data()}))), (err) => handleFirestoreError(err, OperationType.LIST, 'loanApplications'));
-    }, []);
-
-    const handleAction = async (loan: LoanApplication, status: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.update(doc(db, 'loanApplications', loan.id), { status });
-            
-            // If approved, increment user balance by the requested amount
-            if (status === 'approved') {
-              batch.update(doc(db, 'users', loan.userId), { 
-                balance: increment(loan.amountRequested) 
-              });
-            }
-            
-            await batch.commit();
-        } catch (err: any) {
-            handleFirestoreError(err, OperationType.WRITE, `loanApplications/${loan.id}`);
-        }
-    };
-
-    const filteredLoans = loans.filter(l => filter === 'all' || l.status === filter);
-
-    return (
-        <div className="flex flex-col gap-8">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Loan Applications</h2>
-                <div className="flex bg-white/5 p-1 rounded-xl border border-white/5 overflow-x-auto max-w-full">
-                    {['all', 'processing', 'pending', 'approved', 'rejected'].map(f => (
-                        <button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            className={cn(
-                                "px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
-                                filter === f ? "bg-brand-primary text-black" : "text-gray-500 hover:text-white"
-                            )}
-                        >
-                            {f}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4">
-                {filteredLoans.length === 0 ? (
-                    <div className="py-20 bg-brand-muted/20 border border-dashed border-white/10 rounded-[32px] flex flex-col items-center justify-center text-center gap-4 opacity-50">
-                        <Wallet className="w-12 h-12" />
-                        <span className="font-bold uppercase tracking-widest text-sm text-slate-500">No applications in this sector</span>
-                    </div>
-                ) : (
-                    filteredLoans.map(l => (
-                        <div key={l.id} className="bg-brand-muted/50 border border-white/5 rounded-[2.5rem] p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8 group hover:bg-white/5 transition-all">
-                            <div className="flex items-center gap-6">
-                                <div className="w-16 h-16 rounded-[1.5rem] bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(37,99,235,0.1)]">
-                                    <UserIcon className="w-8 h-8" />
-                                </div>
-                                <div className="flex flex-col gap-1">
-                                    <h4 className="text-xl font-black text-white italic uppercase tracking-tighter">{l.fullName}</h4>
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded-md">{l.phoneNumber}</span>
-                                        <span className="text-[10px] text-brand-primary font-black uppercase tracking-widest">{l.bankName}</span>
-                                    </div>
-                                    <span className="text-[9px] text-gray-500 font-mono mt-1 opacity-60">REF: {l.id}</span>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 flex-1 lg:max-w-2xl px-0 lg:px-8 border-t lg:border-t-0 lg:border-l border-white/5 pt-6 lg:pt-0">
-                                <div className="flex flex-col">
-                                    <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest mb-1">Requested</span>
-                                    <span className="text-lg font-black text-white">{formatCurrency(l.amountRequested)}</span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest mb-1">Monthly</span>
-                                    <span className="text-lg font-black text-slate-400">{formatCurrency(l.monthlyIncome)}</span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest mb-1">Timestamp</span>
-                                    <span className="text-xs font-bold text-slate-400">
-                                        {l.createdAt ? format(l.createdAt.toDate?.() || new Date(l.createdAt), 'MMM dd, HH:mm') : '-'}
-                                    </span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-[10px] text-gray-500 font-black uppercase tracking-widest mb-1">Integrity</span>
-                                    <span className={cn(
-                                        "text-[9px] font-black uppercase px-3 py-1 rounded-full w-fit",
-                                        l.status === 'processing' ? 'bg-blue-500/10 text-blue-400' :
-                                        l.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400' :
-                                        l.status === 'rejected' ? 'bg-red-500/10 text-red-400' : 'bg-gray-500/10 text-gray-400'
-                                    )}>
-                                        {l.status}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 border-t lg:border-t-0 border-white/5 pt-6 lg:pt-0">
-                                <button
-                                    onClick={() => handleAction(l, 'approved')}
-                                    className="flex-1 lg:flex-none p-4 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-black rounded-2xl transition-all flex items-center justify-center"
-                                    title="Approve Deposit"
-                                >
-                                    <Check className="w-5 h-5" />
-                                </button>
-                                <button
-                                    onClick={() => handleAction(l, 'rejected')}
-                                    className="flex-1 lg:flex-none p-4 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-2xl transition-all flex items-center justify-center"
-                                    title="Reject Loan"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
-                                <button
-                                    onClick={() => handleAction(l, 'processing')}
-                                    className="flex-1 lg:flex-none p-4 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-2xl transition-all flex items-center justify-center"
-                                    title="Set Processing"
-                                >
-                                    <Settings className="w-5 h-5" />
-                                </button>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
-        </div>
+  useEffect(() => {
+    const q = query(collection(db, 'loanApplications'), orderBy('createdAt', 'desc'));
+    return onSnapshot(
+      q,
+      (s) => setLoans(s.docs.map((d) => ({ id: d.id, ...d.data() } as LoanApplication))),
+      (err) => handleFirestoreError(err, OperationType.LIST, 'loanApplications')
     );
+  }, []);
+
+  const handleAction = async (loan: LoanApplication, status: string) => {
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'loanApplications', loan.id), { status });
+
+      if (status === 'approved') {
+        batch.update(doc(db, 'users', loan.userId), {
+          balance: increment(loan.amountRequested),
+        });
+      }
+
+      await batch.commit();
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, `loanApplications/${loan.id}`);
+    }
+  };
+
+  const filteredLoans = loans.filter((l) => filter === 'all' || l.status === filter);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-display font-bold text-white">Loan Applications</h2>
+          <p className="text-sm text-slate-400">Underwrite regional credit requests across all currencies.</p>
+        </div>
+        <div className="flex bg-[#0E1525] p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+          {['all', 'processing', 'pending', 'approved', 'rejected'].map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={cn(
+                'px-3.5 py-2 rounded-lg text-xs font-semibold capitalize transition-all whitespace-nowrap',
+                filter === f ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              )}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        {filteredLoans.length === 0 ? (
+          <div className="py-16 bg-[#0E1525] border border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center text-center gap-3">
+            <Wallet className="w-10 h-10 text-slate-500" />
+            <span className="font-semibold text-sm text-slate-400">No applications in this status</span>
+          </div>
+        ) : (
+          filteredLoans.map((l) => {
+            const info = getCountryInfo(l.currency || l.country || 'PH');
+            return (
+              <div
+                key={l.id}
+                className="bg-[#0E1525] border border-slate-800 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0">
+                    <UserIcon className="w-6 h-6" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
+                      <span>{info.flag}</span>
+                      <span>{info.currency}</span>
+                    </div>
+                    <h4 className="text-lg font-display font-bold text-white">{l.fullName}</h4>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                      <span>{l.phoneNumber}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-slate-200 font-medium">{l.bankName}</span>
+                    </div>
+                    <span className="text-[11px] text-slate-500 font-mono">REF: {l.id}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-5 flex-1 lg:max-w-2xl border-t lg:border-t-0 lg:border-l border-slate-800 pt-4 lg:pt-0 lg:pl-6">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Requested</span>
+                    <span className="text-base font-mono font-bold text-white tabular-nums">
+                      {formatCurrency(l.amountRequested, info.code)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Monthly Income</span>
+                    <span className="text-base font-mono font-semibold text-slate-300 tabular-nums">
+                      {formatCurrency(l.monthlyIncome, info.code)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Submitted</span>
+                    <span className="text-xs font-medium text-slate-300">
+                      {l.createdAt ? format(l.createdAt.toDate?.() || new Date(l.createdAt), 'MMM dd, HH:mm') : '-'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block mb-1">Status</span>
+                    <span
+                      className={cn(
+                        'text-xs font-semibold px-2.5 py-0.5 rounded-lg capitalize inline-block',
+                        l.status === 'processing'
+                          ? 'bg-blue-500/15 text-blue-400'
+                          : l.status === 'approved'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : l.status === 'rejected'
+                          ? 'bg-rose-500/15 text-rose-400'
+                          : 'bg-slate-800 text-slate-300'
+                      )}
+                    >
+                      {l.status}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 border-t lg:border-t-0 border-slate-800 pt-4 lg:pt-0">
+                  <button
+                    onClick={() => handleAction(l, 'approved')}
+                    className="flex-1 lg:flex-none p-3 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    title="Approve Loan"
+                  >
+                    <Check className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => handleAction(l, 'rejected')}
+                    className="flex-1 lg:flex-none p-3 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    title="Reject Loan"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => handleAction(l, 'processing')}
+                    className="flex-1 lg:flex-none p-3 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-xl transition-all flex items-center justify-center"
+                    title="Set Processing"
+                  >
+                    <Settings className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
 };
+
+// --- Maintenance ---
 
 const AdminMaintenance = () => {
-    const [isResetting, setIsResetting] = useState(false);
-    const { user } = useAuth();
+  const [isResetting, setIsResetting] = useState(false);
+  const [confirmStep, setConfirmStep] = useState(0);
+  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const { user } = useAuth();
 
-    const handleSystemReset = async () => {
-        const confirmed = window.confirm(
-            "NUCLEAR WARNING: This will PERMANENTLY DELETE all user accounts, transaction histories, and support messages. " +
-            "Site settings and investment plans will be preserved. Your admin account will NOT be deleted. " +
-            "Are you absolutely sure?"
-        );
-        
-        if (!confirmed) return;
+  const handleSystemReset = async () => {
+    setConfirmStep(0);
+    setStatusMessage(null);
+    setIsResetting(true);
 
-        const secondConfirmation = window.confirm("Final check: Click 'OK' to initiate the full platform wipe and restart as a new site.");
-        if (!secondConfirmation) return;
+    try {
+      const collectionsToClear = ['deposits', 'withdrawals', 'loanApplications', 'investments', 'chats'];
 
-        setIsResetting(true);
-        try {
-            console.log("Starting full system reset...");
-            const collectionsToClear = [
-                'deposits',
-                'withdrawals',
-                'loanApplications',
-                'investments',
-                'chats'
-            ];
+      for (const collName of collectionsToClear) {
+        const snapshot = await getDocs(collection(db, collName));
+        const batchSize = 500;
 
-            // 1. Clear simple collections
-            for (const collName of collectionsToClear) {
-                console.log(`Clearing collection: ${collName}`);
-                const snapshot = await getDocs(collection(db, collName));
-                const batchSize = 500;
-                
-                // Process in chunks due to batch limit
-                for (let i = 0; i < snapshot.docs.length; i += batchSize) {
-                    const batch = writeBatch(db);
-                    const chunk = snapshot.docs.slice(i, i + batchSize);
-                    
-                    for (const docSnap of chunk) {
-                        // For 'chats', also clear subcollection
-                        if (collName === 'chats') {
-                            const messagesSnap = await getDocs(collection(db, 'chats', docSnap.id, 'messages'));
-                            if (!messagesSnap.empty) {
-                                // Chunk message deletions too if needed, though usually messages are within batch limits
-                                const msgBatchSize = 500;
-                                for (let j = 0; j < messagesSnap.docs.length; j += msgBatchSize) {
-                                    const msgBatch = writeBatch(db);
-                                    const msgChunk = messagesSnap.docs.slice(j, j + msgBatchSize);
-                                    msgChunk.forEach(m => msgBatch.delete(m.ref));
-                                    await msgBatch.commit();
-                                }
-                            }
-                        }
-                        batch.delete(docSnap.ref);
-                    }
-                    await batch.commit();
-                    console.log(`  Processed batch ending at ${Math.min(i + batchSize, snapshot.docs.length)}/${snapshot.docs.length}`);
+        for (let i = 0; i < snapshot.docs.length; i += batchSize) {
+          const batch = writeBatch(db);
+          const chunk = snapshot.docs.slice(i, i + batchSize);
+
+          for (const docSnap of chunk) {
+            if (collName === 'chats') {
+              const messagesSnap = await getDocs(collection(db, 'chats', docSnap.id, 'messages'));
+              if (!messagesSnap.empty) {
+                for (let j = 0; j < messagesSnap.docs.length; j += 500) {
+                  const msgBatch = writeBatch(db);
+                  messagesSnap.docs.slice(j, j + 500).forEach((m) => msgBatch.delete(m.ref));
+                  await msgBatch.commit();
                 }
-                console.log(`Finished clearing: ${collName}`);
+              }
             }
-
-            // 2. Clear users (except current admin)
-            console.log("Clearing users...");
-            const usersSnap = await getDocs(collection(db, 'users'));
-            const batchSize = 500;
-            let deletedUsers = 0;
-
-            for (let i = 0; i < usersSnap.docs.length; i += batchSize) {
-                const userBatch = writeBatch(db);
-                const chunk = usersSnap.docs.slice(i, i + batchSize);
-                let batchOps = 0;
-
-                for (const uDoc of chunk) {
-                    const userData = uDoc.data();
-                    // Protect current admin and any user with role 'admin' or the master email
-                    const isAdminUser = uDoc.id === user?.uid || userData.role === 'admin' || userData.email === 'btechtools.ng@gmail.com';
-                    
-                    if (!isAdminUser) {
-                        userBatch.delete(uDoc.ref);
-                        deletedUsers++;
-                        batchOps++;
-                    }
-                }
-                
-                if (batchOps > 0) {
-                    await userBatch.commit();
-                }
-                console.log(`  Processed user batch ending at ${Math.min(i + batchSize, usersSnap.docs.length)}/${usersSnap.docs.length}`);
-            }
-            console.log(`Cleared ${deletedUsers} users.`);
-
-            alert("System reset successful. All user data wiped. Platform is now in a fresh state.");
-        } catch (err: any) {
-            console.error("Reset failed:", err);
-            handleFirestoreError(err, OperationType.WRITE, 'system/reset');
-            alert("Error during reset: " + err.message);
-        } finally {
-            setIsResetting(false);
+            batch.delete(docSnap.ref);
+          }
+          await batch.commit();
         }
-    };
+      }
 
-    return (
-        <div className="flex flex-col gap-10">
-            <div className="flex flex-col gap-2">
-                <h2 className="text-3xl font-black uppercase tracking-tight text-white italic">System Maintenance</h2>
-                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Critical Operational Protocols</p>
-            </div>
+      const usersSnap = await getDocs(collection(db, 'users'));
+      let deletedUsers = 0;
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="bg-red-500/5 border border-red-500/20 rounded-[32px] p-8 flex flex-col gap-6 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 blur-[80px] -z-10" />
-                    <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500 border border-red-500/20">
-                        <Trash2 className="w-8 h-8" />
-                    </div>
-                    
-                    <div className="flex flex-col gap-2">
-                        <h3 className="text-xl font-black uppercase tracking-tight">Full System Reset</h3>
-                        <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                            This action will wipe all user data, including profiles, balances, deposits, withdrawals, loans, and chat history. 
-                            It serves as a "factory reset" for the platform.
-                        </p>
-                    </div>
+      for (let i = 0; i < usersSnap.docs.length; i += 500) {
+        const userBatch = writeBatch(db);
+        const chunk = usersSnap.docs.slice(i, i + 500);
+        let batchOps = 0;
 
-                    <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex flex-col gap-2">
-                        <span className="text-[9px] font-black uppercase text-red-400 tracking-widest">Wipe Scope:</span>
-                        <ul className="text-[10px] text-red-300/80 font-bold space-y-1">
-                            <li>• ALL User Accounts (Except Admins)</li>
-                            <li>• ALL Transaction Histories</li>
-                            <li>• ALL Loan Applications</li>
-                            <li>• ALL Live Chat Databases</li>
-                        </ul>
-                    </div>
+        for (const uDoc of chunk) {
+          const userData = uDoc.data();
+          const isAdminUser = uDoc.id === user?.uid || userData.role === 'admin';
 
-                    <button 
-                        onClick={handleSystemReset}
-                        disabled={isResetting}
-                        className={cn(
-                            "w-full py-5 rounded-[2rem] font-black uppercase tracking-widest text-xs transition-all active:scale-95 shadow-2xl",
-                            isResetting ? "bg-slate-800 text-slate-500 animate-pulse cursor-wait" : "bg-red-600 text-white hover:bg-red-500 shadow-red-900/40"
-                        )}
-                    >
-                        {isResetting ? 'Processing Wipe...' : 'Initiate Factory Reset'}
-                    </button>
-                    <p className="text-[9px] text-center text-slate-500 font-bold uppercase tracking-tighter">
-                        This action cannot be undone.
-                    </p>
-                </div>
+          if (!isAdminUser) {
+            userBatch.delete(uDoc.ref);
+            deletedUsers++;
+            batchOps++;
+          }
+        }
 
-                <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-[32px] p-8 flex flex-col gap-6">
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                        <Check className="w-8 h-8" />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <h3 className="text-xl font-black uppercase tracking-tight">Preservation Policy</h3>
-                        <p className="text-xs text-slate-400 leading-relaxed font-medium">
-                            The following data nodes are automatically protected from system-wide wipe protocols to ensure continuity.
-                        </p>
-                    </div>
-                    <div className="flex flex-col gap-4 mt-2">
-                        <PreservedNode label="Admin Credentials" desc="Your access remains active" />
-                        <PreservedNode label="Investment Plans" desc="Configured tiers are safe" />
-                        <PreservedNode label="Site Settings" desc="GCash & Global config intact" />
-                    </div>
-                </div>
-            </div>
+        if (batchOps > 0) {
+          await userBatch.commit();
+        }
+      }
+
+      setStatusMessage({
+        type: 'success',
+        msg: `System reset complete (${deletedUsers} non-admin accounts cleared). Settings and investment plans were preserved.`,
+      });
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'system/reset');
+      setStatusMessage({ type: 'error', msg: err.message || 'Error during system reset.' });
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="space-y-1">
+        <h2 className="text-3xl font-display font-bold text-white">System Maintenance</h2>
+        <p className="text-sm text-slate-400">Critical administrative data management tools.</p>
+      </div>
+
+      {statusMessage && (
+        <div
+          className={cn(
+            'p-4 rounded-xl border flex items-center gap-3 text-sm',
+            statusMessage.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          )}
+        >
+          {statusMessage.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{statusMessage.msg}</span>
         </div>
-    );
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
+          <div className="w-12 h-12 rounded-xl bg-rose-500/15 flex items-center justify-center text-rose-400 border border-rose-500/20">
+            <Trash2 className="w-6 h-6" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-display font-bold text-white">Full System Reset</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Permanently wipe non-admin user accounts, balances, deposits, withdrawals, loans, and chat history to start fresh.
+            </p>
+          </div>
+
+          <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 space-y-1.5 text-xs text-rose-200">
+            <p className="font-semibold text-rose-300">Wipe Scope:</p>
+            <p>• All non-admin user accounts</p>
+            <p>• All deposits, withdrawals & investments</p>
+            <p>• All loan applications & support chats</p>
+          </div>
+
+          <button
+            onClick={() => setConfirmStep(1)}
+            disabled={isResetting}
+            className="w-full py-3.5 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-white transition-all disabled:opacity-50"
+          >
+            {isResetting ? 'Processing Reset...' : 'Initiate Factory Reset'}
+          </button>
+        </div>
+
+        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-6 sm:p-8 flex flex-col gap-5">
+          <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+            <Check className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-display font-bold text-white">Preservation Policy</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              The following system configurations are automatically protected during reset operations.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 mt-1">
+            <PreservedNode label="Admin Credentials" desc="Your admin access remains active" />
+            <PreservedNode label="Regional Investment Plans" desc="Configured country tiers stay intact" />
+            <PreservedNode label="Country Payment Settings" desc="Payment gateways & limits remain saved" />
+          </div>
+        </div>
+      </div>
+
+      {/* Two-step Reset Confirmation Modal */}
+      <AnimatePresence>
+        {confirmStep > 0 && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="bg-[#0E1525] border border-rose-500/30 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl"
+            >
+              <div className="space-y-2">
+                <h3 className="text-lg font-display font-bold text-white">
+                  {confirmStep === 1 ? 'Confirm System Wipe (Step 1 of 2)' : 'Final Confirmation (Step 2 of 2)'}
+                </h3>
+                <p className="text-sm text-slate-400">
+                  {confirmStep === 1
+                    ? 'This will permanently delete all non-admin users, transaction histories, loan records, and chat logs.'
+                    : 'This action cannot be undone. Proceed with deleting all user and transaction records?'}
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setConfirmStep(0)}
+                  className="flex-1 py-2.5 bg-slate-900 border border-slate-700 text-slate-300 font-semibold text-xs rounded-xl hover:text-white"
+                >
+                  Cancel
+                </button>
+                {confirmStep === 1 ? (
+                  <button
+                    onClick={() => setConfirmStep(2)}
+                    className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl"
+                  >
+                    Continue
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleSystemReset}
+                    className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs rounded-xl"
+                  >
+                    Execute Full Reset
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 };
 
-const PreservedNode = ({ label, desc }: { label: string, desc: string }) => (
-    <div className="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/5">
-        <div className="w-2 h-2 rounded-full bg-emerald-500" />
-        <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase text-white tracking-widest">{label}</span>
-            <span className="text-[9px] font-medium text-slate-500 uppercase">{desc}</span>
-        </div>
+const PreservedNode = ({ label, desc }: { label: string; desc: string }) => (
+  <div className="flex items-center gap-3 bg-[#0E1525] p-3.5 rounded-xl border border-slate-800">
+    <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+    <div className="flex flex-col">
+      <span className="text-xs font-semibold text-white">{label}</span>
+      <span className="text-[11px] text-slate-400">{desc}</span>
     </div>
+  </div>
 );

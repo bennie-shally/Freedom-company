@@ -81,6 +81,75 @@ async function startServer() {
     res.json({ status: "ok", worker: "active" });
   });
 
+  app.post("/api/admin/verify-session", async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ isAdmin: false, error: "Authentication required" });
+      }
+
+      const idToken = authHeader.slice(7).trim();
+      if (!idToken) {
+        return res.status(401).json({ isAdmin: false, error: "Invalid token" });
+      }
+
+      const decoded = await admin.auth().verifyIdToken(idToken);
+      let isAdmin = decoded.admin === true;
+
+      const envEmails = (process.env.ADMIN_EMAILS || "")
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+      if (!isAdmin && decoded.email && envEmails.includes(decoded.email.toLowerCase())) {
+        isAdmin = true;
+      }
+
+      if (!isAdmin) {
+        try {
+          const userSnap = await adminDb.collection("users").doc(decoded.uid).get();
+          if (userSnap.exists && userSnap.data()?.role === "admin") {
+            isAdmin = true;
+          }
+        } catch {
+          // Admin SDK may not have ADC in local/preview environments; proceed to token-scoped Firestore verification
+        }
+      }
+
+      if (!isAdmin) {
+        const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || "(default)";
+        const baseUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${encodeURIComponent(dbId)}/documents`;
+
+        const userRes = await fetch(`${baseUrl}/users/${encodeURIComponent(decoded.uid)}`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (userRes.ok) {
+          const userJson = (await userRes.json()) as { fields?: { role?: { stringValue?: string } } };
+          if (userJson.fields?.role?.stringValue === "admin") {
+            isAdmin = true;
+          }
+        }
+
+        if (!isAdmin) {
+          // Firestore rules strictly enforce isAdmin() on listing chats
+          const chatsRes = await fetch(`${baseUrl}/chats?pageSize=1`, {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
+          if (chatsRes.ok) {
+            isAdmin = true;
+          }
+        }
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ isAdmin: false, error: "Forbidden" });
+      }
+
+      return res.json({ isAdmin: true, uid: decoded.uid });
+    } catch {
+      return res.status(401).json({ isAdmin: false, error: "Invalid or expired session" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
