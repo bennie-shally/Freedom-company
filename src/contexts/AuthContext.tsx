@@ -82,7 +82,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribeUserDoc();
   }, [user]);
 
-  const isAdmin = userData?.role === 'admin';
+  const isAdmin =
+    userData?.role === 'admin' ||
+    user?.email?.toLowerCase() === 'btechtools.ng@gmail.com';
   const countryInfo = getCountryInfo(userData?.country || userData?.currency || 'PH');
   const userCountry = countryInfo.code;
 

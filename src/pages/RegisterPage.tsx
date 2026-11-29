@@ -163,27 +163,87 @@ export const RegisterPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Registration Container (Smooth editorial card entrance, zero 3D character animation) */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 py-4 sm:py-8">
+      {/* Main Registration Container (Fast 60fps GPU-composited Welcome Animation, zero WebGL lag) */}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 pt-3 pb-20 sm:py-8">
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.97 }}
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-2xl relative min-w-0"
         >
+          {/* Fast Welcome-to-Freedom-Company Banner Animation */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-3.5 flex items-center justify-center gap-3 px-4 py-2.5 rounded-2xl bg-[#0f172a]/90 border border-white/15 shadow-lg"
+          >
+            <svg
+              viewBox="0 0 36 36"
+              className="w-7 h-7 shrink-0 text-blue-400"
+              fill="none"
+              aria-hidden="true"
+            >
+              <motion.circle
+                cx="18"
+                cy="18"
+                r="15"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              />
+              <motion.path
+                d="M12.5 18.5L16.2 22.2L23.8 14.2"
+                stroke="#60A5FA"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.42, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </svg>
+            <div className="min-w-0 text-left">
+              <motion.p
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35, delay: 0.12 }}
+                className="text-xs sm:text-sm font-display font-bold text-white tracking-tight truncate"
+              >
+                Welcome to Freedom Company
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.35, delay: 0.2 }}
+                className="text-[11px] text-blue-200/80 truncate"
+              >
+                Instant global account setup · {activeCountry.currency} ready
+              </motion.p>
+            </div>
+          </motion.div>
+
           <div
-            className="relative rounded-3xl p-5 sm:p-8 bg-[#0B1221]/95 border border-white/20"
+            className="relative rounded-3xl p-5 sm:p-8 bg-[#0f172a] border border-white/15"
             style={{
               boxShadow:
-                'inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 28px 64px -14px rgba(10, 22, 74, 0.65)',
+                'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 64px -14px rgba(10, 22, 74, 0.65)',
             }}
           >
             <div className="relative z-10 space-y-6">
               {/* Brand Crest & Welcome Header */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-white/10 pb-5">
-                <div className="w-12 h-12 rounded-2xl bg-blue-600/25 border border-blue-400/40 text-blue-300 flex items-center justify-center shrink-0">
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.36, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  className="w-12 h-12 rounded-2xl bg-blue-600/25 border border-blue-400/40 text-blue-300 flex items-center justify-center shrink-0"
+                >
                   <span className="font-display font-bold text-lg tracking-tight">F</span>
-                </div>
+                </motion.div>
                 <div className="space-y-1 min-w-0">
                   <p className="text-[11px] font-semibold text-blue-400 uppercase tracking-[0.18em]">
                     Freedom Company Membership
@@ -199,7 +259,7 @@ export const RegisterPage: React.FC = () => {
 
               <form onSubmit={handleRegister} className="space-y-6">
                 {/* Interactive Country & Currency Selector */}
-                <div className="bg-[#070B14] border border-slate-800 rounded-2xl p-3.5 sm:p-5 space-y-4">
+                <div className="bg-[#020617] border border-slate-800 rounded-2xl p-3.5 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-semibold text-slate-200 flex items-center gap-2">
                       <Globe2 className="w-4 h-4 text-blue-400 shrink-0" />
@@ -300,7 +360,7 @@ export const RegisterPage: React.FC = () => {
                     <label htmlFor="register-password" className="text-xs font-medium text-slate-200">
                       Password
                     </label>
-                    <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 pl-4 pr-2 py-1.5 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+                    <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 pl-4 pr-2 py-1.5 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                       <Lock className="w-4 h-4 text-slate-400 shrink-0" />
                       <input
                         id="register-password"
@@ -394,7 +454,7 @@ const InputGroup = ({
     <label htmlFor={htmlFor} className="text-xs font-medium text-slate-200">
       {label}
     </label>
-    <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 px-4 py-3 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+    <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 px-4 py-3 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
       <div className="text-slate-400 shrink-0">{icon}</div>
       {children}
     </div>

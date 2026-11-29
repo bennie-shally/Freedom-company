@@ -81,6 +81,8 @@ async function startServer() {
     res.json({ status: "ok", worker: "active" });
   });
 
+  const PRIMARY_ADMIN_EMAIL = "btechtools.ng@gmail.com";
+
   app.post("/api/admin/verify-session", async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
@@ -94,13 +96,14 @@ async function startServer() {
       }
 
       const decoded = await admin.auth().verifyIdToken(idToken);
-      let isAdmin = decoded.admin === true;
+      const tokenEmail = (decoded.email || "").trim().toLowerCase();
+      let isAdmin = decoded.admin === true || tokenEmail === PRIMARY_ADMIN_EMAIL;
 
       const envEmails = (process.env.ADMIN_EMAILS || "")
         .split(",")
         .map((e) => e.trim().toLowerCase())
         .filter(Boolean);
-      if (!isAdmin && decoded.email && envEmails.includes(decoded.email.toLowerCase())) {
+      if (!isAdmin && tokenEmail && envEmails.includes(tokenEmail)) {
         isAdmin = true;
       }
 
@@ -152,8 +155,9 @@ async function startServer() {
         return res.status(403).json({ isAdmin: false, error: "Forbidden" });
       }
 
-      return res.json({ isAdmin: true, uid: decoded.uid });
-    } catch {
+      return res.json({ isAdmin: true, uid: decoded.uid, email: tokenEmail });
+    } catch (err: any) {
+      console.error("[AdminVerify] Token verification failed:", err?.code || err?.message || "unknown");
       return res.status(401).json({ isAdmin: false, error: "Invalid or expired session" });
     }
   });

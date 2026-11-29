@@ -242,7 +242,7 @@ export const LoginPage: React.FC = () => {
               transition={
                 prefersReducedMotion
                   ? { duration: 0 }
-                  : { duration: 0.85, ease: [0.16, 1, 0.3, 1] }
+                  : { duration: 0.48, ease: [0.16, 1, 0.3, 1] }
               }
               className="w-full max-w-[400px] mx-auto lg:mx-0 relative min-w-0"
             >
@@ -256,17 +256,17 @@ export const LoginPage: React.FC = () => {
                 }}
               />
 
-              {/* Clean Obsidian-Navy Card matching Freedom Company & Reference Contrast */}
+              {/* Clean #0f172a Dark Card matching Reference Theme */}
               <div
                 className={cn(
                   'relative rounded-3xl p-4 sm:p-7 border transition-colors duration-300',
                   elevatedMode
-                    ? 'bg-[#0B1221]/95 border-amber-400/50'
-                    : 'bg-[#0B1221]/95 border-white/20'
+                    ? 'bg-[#0f172a] border-amber-400/50'
+                    : 'bg-[#0f172a] border-white/15'
                 )}
                 style={{
                   boxShadow:
-                    'inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 28px 64px -14px rgba(10, 22, 74, 0.65)',
+                    'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 64px -14px rgba(10, 22, 74, 0.65)',
                 }}
               >
                 <div className="relative z-10 space-y-3.5 sm:space-y-5">
@@ -388,7 +388,7 @@ export const LoginPage: React.FC = () => {
                           <label htmlFor="login-email" className="text-xs font-medium text-slate-200">
                             Email Address
                           </label>
-                          <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+                          <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                             <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                             <input
                               id="login-email"
@@ -423,7 +423,7 @@ export const LoginPage: React.FC = () => {
                               </button>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 pl-3.5 sm:pl-4 pr-2 py-1 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
+                          <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 pl-3.5 sm:pl-4 pr-2 py-1 rounded-xl focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                             <Lock className="w-4 h-4 text-slate-400 shrink-0" />
                             <input
                               id="login-password"

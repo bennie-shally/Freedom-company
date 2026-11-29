@@ -97,17 +97,18 @@ function buildSkinnedTube(rings, radialSegments, capEnds = true) {
   return geo;
 }
 
-function buildSkinnedArm(dir, shoulderPos, bShoulder, bUpper, bFore, bHand, radialSegments = 22) {
+function buildSkinnedArm(dir, shoulderPos, bShoulder, bUpper, bFore, bHand, radialSegments = 28) {
   const sleeveSlices = [
-    { x: -0.035, ry: 0.072, rz: 0.068, bA: bShoulder, wA: 0.84, bB: bUpper, wB: 0.16 },
-    { x: 0.015, ry: 0.070, rz: 0.065, bA: bShoulder, wA: 0.45, bB: bUpper, wB: 0.55 },
-    { x: 0.065, ry: 0.063, rz: 0.058, bA: bUpper, wA: 0.92, bB: bShoulder, wB: 0.08 },
-    { x: 0.14, ry: 0.055, rz: 0.053, bA: bUpper, wA: 1.0, bB: bFore, wB: 0.0 },
-    { x: 0.22, ry: 0.051, rz: 0.049, bA: bUpper, wA: 0.7, bB: bFore, wB: 0.3 },
-    { x: 0.255, ry: 0.049, rz: 0.047, bA: bUpper, wA: 0.5, bB: bFore, wB: 0.5 },
-    { x: 0.295, ry: 0.048, rz: 0.046, bA: bUpper, wA: 0.24, bB: bFore, wB: 0.76 },
-    { x: 0.38, ry: 0.044, rz: 0.042, bA: bFore, wA: 0.96, bB: bHand, wB: 0.04 },
-    { x: 0.47, ry: 0.041, rz: 0.039, bA: bFore, wA: 0.88, bB: bHand, wB: 0.12 },
+    { x: -0.055, ry: 0.068, rz: 0.064, bA: bShoulder, wA: 0.92, bB: bUpper, wB: 0.08 },
+    { x: -0.010, ry: 0.067, rz: 0.063, bA: bShoulder, wA: 0.65, bB: bUpper, wB: 0.35 },
+    { x: 0.032, ry: 0.063, rz: 0.059, bA: bUpper, wA: 0.78, bB: bShoulder, wB: 0.22 },
+    { x: 0.085, ry: 0.057, rz: 0.055, bA: bUpper, wA: 0.96, bB: bShoulder, wB: 0.04 },
+    { x: 0.16, ry: 0.052, rz: 0.050, bA: bUpper, wA: 1.0, bB: bFore, wB: 0.0 },
+    { x: 0.23, ry: 0.049, rz: 0.047, bA: bUpper, wA: 0.66, bB: bFore, wB: 0.34 },
+    { x: 0.265, ry: 0.047, rz: 0.045, bA: bUpper, wA: 0.44, bB: bFore, wB: 0.56 },
+    { x: 0.31, ry: 0.046, rz: 0.044, bA: bFore, wA: 0.84, bB: bUpper, wB: 0.16 },
+    { x: 0.39, ry: 0.043, rz: 0.041, bA: bFore, wA: 0.96, bB: bHand, wB: 0.04 },
+    { x: 0.47, ry: 0.040, rz: 0.038, bA: bFore, wA: 0.88, bB: bHand, wB: 0.12 },
   ];
 
   const positions = [];
@@ -212,12 +213,17 @@ function roundedRectShape(w, h, r) {
 function quatTrack(boneName, times, eulers) {
   const values = [];
   const q = new THREE.Quaternion();
+  const prevQ = new THREE.Quaternion();
   const e = new THREE.Euler();
-  for (const [rx, ry, rz] of eulers) {
+  eulers.forEach(([rx, ry, rz], idx) => {
     e.set(rx, ry, rz, 'XYZ');
     q.setFromEuler(e);
+    if (idx > 0 && q.dot(prevQ) < 0) {
+      q.set(-q.x, -q.y, -q.z, -q.w);
+    }
+    prevQ.copy(q);
     values.push(q.x, q.y, q.z, q.w);
-  }
+  });
   return new THREE.QuaternionKeyframeTrack(`${boneName}.quaternion`, times, values);
 }
 
@@ -359,36 +365,37 @@ function createExecutiveSceneAndClips() {
     return mesh;
   };
 
-  // 1. Rounded Tailored Suit Jacket (flares smoothly over trouser hips so zero step-out notch)
+  // 1. High-Subdivision Tailored Suit Jacket (smooth contoured shoulders & slim waist)
   const jacketGeo = buildSkinnedTube(
     [
-      { cx: 0, cy: 0.72, cz: 0, rx: 0.194, rz: 0.122, bA: 0, wA: 0.9, bB: 1, wB: 0.1 },
-      { cx: 0, cy: 0.86, cz: 0, rx: 0.184, rz: 0.118, bA: 0, wA: 0.72, bB: 1, wB: 0.28 },
-      { cx: 0, cy: 1.02, cz: 0, rx: 0.162, rz: 0.106, bA: 1, wA: 0.85, bB: 0, wB: 0.15 },
-      { cx: 0, cy: 1.15, cz: 0, rx: 0.178, rz: 0.114, bA: 1, wA: 0.45, bB: 2, wB: 0.55 },
-      { cx: 0, cy: 1.30, cz: 0, rx: 0.200, rz: 0.112, bA: 2, wA: 0.94, bB: 1, wB: 0.06 },
-      { cx: 0, cy: 1.42, cz: 0, rx: 0.206, rz: 0.106, bA: 2, wA: 1.0, bB: 3, wB: 0.0 },
-      { cx: 0, cy: 1.465, cz: 0, rx: 0.112, rz: 0.084, bA: 2, wA: 0.78, bB: 3, wB: 0.22 },
+      { cx: 0, cy: 0.72, cz: 0, rx: 0.198, rz: 0.134, bA: 0, wA: 0.9, bB: 1, wB: 0.1 },
+      { cx: 0, cy: 0.86, cz: 0, rx: 0.186, rz: 0.124, bA: 0, wA: 0.72, bB: 1, wB: 0.28 },
+      { cx: 0, cy: 1.02, cz: 0, rx: 0.158, rz: 0.104, bA: 1, wA: 0.85, bB: 0, wB: 0.15 },
+      { cx: 0, cy: 1.15, cz: 0, rx: 0.174, rz: 0.112, bA: 1, wA: 0.45, bB: 2, wB: 0.55 },
+      { cx: 0, cy: 1.29, cz: 0, rx: 0.198, rz: 0.112, bA: 2, wA: 0.94, bB: 1, wB: 0.06 },
+      { cx: 0, cy: 1.38, cz: 0, rx: 0.212, rz: 0.108, bA: 2, wA: 1.0, bB: 3, wB: 0.0 },
+      { cx: 0, cy: 1.43, cz: 0, rx: 0.196, rz: 0.102, bA: 2, wA: 0.96, bB: 3, wB: 0.04 },
+      { cx: 0, cy: 1.47, cz: 0, rx: 0.108, rz: 0.082, bA: 2, wA: 0.75, bB: 3, wB: 0.25 },
     ],
-    28,
+    40,
     true
   );
   addSkinned(jacketGeo, suitMat, 'SuitJacket');
 
-  // 2. Smooth Continuous Trousers (tucked neatly inside tailored jacket hem)
+  // 2. Smooth High-Subdivision Trousers (tucked neatly inside jacket hem)
   const buildLeg = (xSign, bUp, bLow, bFoot, label) => {
     const x = xSign * 0.095;
     const legGeo = buildSkinnedTube(
       [
-        { cx: x, cy: 0.075, cz: 0, rx: 0.056, rz: 0.058, bA: bLow, wA: 0.85, bB: bFoot, wB: 0.15 },
-        { cx: x, cy: 0.24, cz: 0, rx: 0.064, rz: 0.066, bA: bLow, wA: 1.0, bB: bUp, wB: 0.0 },
-        { cx: x, cy: 0.43, cz: 0, rx: 0.069, rz: 0.072, bA: bLow, wA: 0.78, bB: bUp, wB: 0.22 },
-        { cx: x, cy: 0.48, cz: 0, rx: 0.071, rz: 0.074, bA: bUp, wA: 0.5, bB: bLow, wB: 0.5 },
-        { cx: x, cy: 0.55, cz: 0, rx: 0.075, rz: 0.078, bA: bUp, wA: 0.82, bB: bLow, wB: 0.18 },
-        { cx: x, cy: 0.75, cz: 0, rx: 0.078, rz: 0.082, bA: bUp, wA: 0.94, bB: 0, wB: 0.06 },
-        { cx: x, cy: 0.88, cz: 0, rx: 0.078, rz: 0.082, bA: bUp, wA: 0.65, bB: 0, wB: 0.35 },
+        { cx: x, cy: 0.075, cz: 0, rx: 0.055, rz: 0.057, bA: bLow, wA: 0.85, bB: bFoot, wB: 0.15 },
+        { cx: x, cy: 0.24, cz: 0, rx: 0.063, rz: 0.065, bA: bLow, wA: 1.0, bB: bUp, wB: 0.0 },
+        { cx: x, cy: 0.43, cz: 0, rx: 0.068, rz: 0.071, bA: bLow, wA: 0.78, bB: bUp, wB: 0.22 },
+        { cx: x, cy: 0.48, cz: 0, rx: 0.070, rz: 0.073, bA: bUp, wA: 0.5, bB: bLow, wB: 0.5 },
+        { cx: x, cy: 0.55, cz: 0, rx: 0.074, rz: 0.077, bA: bUp, wA: 0.82, bB: bLow, wB: 0.18 },
+        { cx: x, cy: 0.75, cz: 0, rx: 0.077, rz: 0.081, bA: bUp, wA: 0.94, bB: 0, wB: 0.06 },
+        { cx: x, cy: 0.88, cz: 0, rx: 0.077, rz: 0.081, bA: bUp, wA: 0.65, bB: 0, wB: 0.35 },
       ],
-      24,
+      32,
       true
     );
     addSkinned(legGeo, suitMat, label);
@@ -396,15 +403,15 @@ function createExecutiveSceneAndClips() {
   buildLeg(-1, 13, 14, 15, 'LeftTrouser');
   buildLeg(1, 16, 17, 18, 'RightTrouser');
 
-  // 3. Sleeves + Rounded Shoulder Caps (eliminates joint seams when raising arms)
+  // 3. Seamless Sleeves emerging directly from tailored shoulders (zero ball-joint bulbs)
   const shoulderY = 1.40;
   addSkinned(
-    buildSkinnedArm(-1, new THREE.Vector3(-0.205, shoulderY, 0), 5, 6, 7, 8),
+    buildSkinnedArm(-1, new THREE.Vector3(-0.198, shoulderY, 0), 5, 6, 7, 8, 28),
     suitMat,
     'LeftSleeve'
   );
   addSkinned(
-    buildSkinnedArm(1, new THREE.Vector3(0.205, shoulderY, 0), 9, 10, 11, 12),
+    buildSkinnedArm(1, new THREE.Vector3(0.198, shoulderY, 0), 9, 10, 11, 12, 28),
     suitMat,
     'RightSleeve'
   );
@@ -426,135 +433,134 @@ function createExecutiveSceneAndClips() {
     [-1, 8, 7, 'Left'],
     [1, 12, 11, 'Right'],
   ]) {
-    const cuffGeo = new THREE.CylinderGeometry(0.039, 0.039, 0.024, 20);
+    const cuffGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.024, 24);
     cuffGeo.rotateZ(Math.PI / 2);
-    addRigid(cuffGeo, shirtMat, bFore, dir * 0.685, shoulderY, 0, 0, 0, 0, `${side}Cuff`);
+    addRigid(cuffGeo, shirtMat, bFore, dir * 0.680, shoulderY, 0, 0, 0, 0, `${side}Cuff`);
 
-    const palmGeo = new THREE.CapsuleGeometry(0.032, 0.056, 10, 18);
+    const palmGeo = new THREE.CapsuleGeometry(0.032, 0.056, 12, 22);
     palmGeo.rotateZ(Math.PI / 2);
     palmGeo.scale(1.0, 0.72, 1.12);
-    addRigid(palmGeo, skinMat, bHand, dir * 0.745, shoulderY, 0, 0, 0, 0, `${side}Palm`);
+    addRigid(palmGeo, skinMat, bHand, dir * 0.740, shoulderY, 0, 0, 0, 0, `${side}Palm`);
 
-    const thumbGeo = new THREE.CapsuleGeometry(0.014, 0.026, 8, 12);
+    const thumbGeo = new THREE.CapsuleGeometry(0.014, 0.026, 8, 14);
     thumbGeo.rotateY(Math.PI / 4);
-    addRigid(thumbGeo, skinMat, bHand, dir * 0.72, shoulderY + 0.01, 0.035, 0.6, 0, dir * -0.4, `${side}Thumb`);
+    addRigid(thumbGeo, skinMat, bHand, dir * 0.715, shoulderY + 0.01, 0.034, 0.6, 0, dir * -0.4, `${side}Thumb`);
   }
 
-  for (const [s, bSh, label] of [
-    [-1, 5, 'LeftShoulderCap'],
-    [1, 9, 'RightShoulderCap'],
-  ]) {
-    const capGeo = new THREE.SphereGeometry(0.071, 18, 16);
-    capGeo.scale(1.0, 0.96, 0.94);
-    addRigid(capGeo, suitMat, bSh, s * 0.195, shoulderY, 0, 0, 0, 0, label);
-  }
-
-  // Crisp Shirt Chest, Collar, Beveled Lapels & Tie (cleanly layered outside chest surface)
-  const shirtGeo = new THREE.CylinderGeometry(0.068, 0.016, 0.22, 20);
-  shirtGeo.scale(1.10, 1, 0.42);
-  addRigid(shirtGeo, shirtMat, 2, 0, 1.335, 0.098, 0, 0, 0, 'ShirtFront');
-
-  const collarGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.046, 24);
-  addRigid(collarGeo, shirtMat, 3, 0, 1.478, 0.004, 0, 0, 0, 'ShirtCollar');
-
-  // Beveled tie
-  const tieShape = new THREE.Shape();
-  tieShape.moveTo(-0.015, 0.105);
-  tieShape.lineTo(0.015, 0.105);
-  tieShape.lineTo(0.021, -0.065);
-  tieShape.lineTo(0, -0.105);
-  tieShape.lineTo(-0.021, -0.065);
-  tieShape.closePath();
-  const tieGeo = new THREE.ExtrudeGeometry(tieShape, {
-    depth: 0.01,
+  // Crisp Flush V-Placket Shirt Chest, Collar, Beveled Lapels & Tie (zero floating gap)
+  const shirtShape = new THREE.Shape();
+  shirtShape.moveTo(-0.046, 0.098);
+  shirtShape.lineTo(0.046, 0.098);
+  shirtShape.lineTo(0.007, -0.090);
+  shirtShape.lineTo(-0.007, -0.090);
+  shirtShape.closePath();
+  const shirtGeo = new THREE.ExtrudeGeometry(shirtShape, {
+    depth: 0.004,
     bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.004,
+    bevelThickness: 0.0012,
+    bevelSize: 0.0012,
     bevelSegments: 2,
   });
-  addRigid(tieGeo, tieMat, 2, 0, 1.315, 0.114, -0.04, 0, 0, 'SilkTie');
+  addRigid(shirtGeo, shirtMat, 2, 0, 1.356, 0.1115, -0.075, 0, 0, 'ShirtFront');
 
-  const tieClipGeo = new THREE.BoxGeometry(0.034, 0.007, 0.012);
-  addRigid(tieClipGeo, goldMat, 2, 0.006, 1.315, 0.126, 0, 0, 0, 'TieClip');
+  const collarGeo = new THREE.CylinderGeometry(0.062, 0.072, 0.046, 32);
+  addRigid(collarGeo, shirtMat, 3, 0, 1.478, 0.004, 0, 0, 0, 'ShirtCollar');
 
-  // Smooth beveled suit lapels
+  // Beveled silk tie hugging chest smoothly
+  const tieShape = new THREE.Shape();
+  tieShape.moveTo(-0.013, 0.092);
+  tieShape.lineTo(0.013, 0.092);
+  tieShape.lineTo(0.017, -0.058);
+  tieShape.lineTo(0, -0.092);
+  tieShape.lineTo(-0.017, -0.058);
+  tieShape.closePath();
+  const tieGeo = new THREE.ExtrudeGeometry(tieShape, {
+    depth: 0.004,
+    bevelEnabled: true,
+    bevelThickness: 0.0015,
+    bevelSize: 0.0015,
+    bevelSegments: 2,
+  });
+  addRigid(tieGeo, tieMat, 2, 0, 1.342, 0.1180, -0.075, 0, 0, 'SilkTie');
+
+  const tieClipGeo = new THREE.BoxGeometry(0.028, 0.005, 0.004);
+  addRigid(tieClipGeo, goldMat, 2, 0.005, 1.342, 0.1245, -0.075, 0, 0, 'TieClip');
+
+  // Sleek tapered suit lapels hugging chest contour cleanly
   const lapelShape = new THREE.Shape();
-  lapelShape.moveTo(0, 0.11);
-  lapelShape.lineTo(0.038, 0.095);
-  lapelShape.lineTo(0.026, -0.105);
-  lapelShape.lineTo(0, -0.112);
+  lapelShape.moveTo(0, 0.096);
+  lapelShape.lineTo(0.032, 0.084);
+  lapelShape.lineTo(0.018, -0.088);
+  lapelShape.lineTo(0, -0.094);
   lapelShape.closePath();
   for (const s of [-1, 1]) {
     const lGeo = new THREE.ExtrudeGeometry(lapelShape, {
-      depth: 0.012,
+      depth: 0.005,
       bevelEnabled: true,
-      bevelThickness: 0.005,
-      bevelSize: 0.004,
+      bevelThickness: 0.0015,
+      bevelSize: 0.0015,
       bevelSegments: 2,
     });
     if (s === -1) lGeo.scale(-1, 1, 1);
-    addRigid(lGeo, lapelMat, 2, s * 0.048, 1.325, 0.110, 0, s * -0.14, s * -0.15, s === -1 ? 'LeftLapel' : 'RightLapel');
+    addRigid(lGeo, lapelMat, 2, s * 0.054, 1.350, 0.1118, -0.075, s * -0.11, s * -0.13, s === -1 ? 'LeftLapel' : 'RightLapel');
   }
 
-  // Stylized Leather Oxford Shoes (matching brown briefcase)
+  // High-smoothness Stylized Leather Oxford Shoes
   for (const [s, fBone, label] of [
     [-1, 15, 'Left'],
     [1, 18, 'Right'],
   ]) {
-    const shoeUpper = new THREE.CapsuleGeometry(0.048, 0.105, 10, 20);
+    const shoeUpper = new THREE.CapsuleGeometry(0.048, 0.105, 14, 28);
     shoeUpper.rotateX(Math.PI / 2);
     shoeUpper.scale(0.95, 0.72, 1.0);
     addRigid(shoeUpper, shoeMat, fBone, s * 0.098, 0.044, 0.042, 0, 0, 0, `${label}Shoe`);
 
-    const soleGeo = new THREE.CapsuleGeometry(0.050, 0.110, 8, 18);
+    const soleGeo = new THREE.CapsuleGeometry(0.050, 0.110, 12, 24);
     soleGeo.rotateX(Math.PI / 2);
     soleGeo.scale(0.98, 0.25, 1.02);
     addRigid(soleGeo, soleMat, fBone, s * 0.098, 0.012, 0.042, 0, 0, 0, `${label}Sole`);
   }
 
-  // Neck & Stylized Expressive Head (bound to Neck 3 & Head 4)
-  const neckGeo = new THREE.CylinderGeometry(0.052, 0.060, 0.12, 22);
+  // Smooth High-Subdivision Neck & Expressive Stylized Head (48x40 segments)
+  const neckGeo = new THREE.CylinderGeometry(0.050, 0.058, 0.12, 32);
   addRigid(neckGeo, skinMat, 3, 0, 1.52, 0, 0, 0, 0, 'NeckMesh');
 
-  // Friendly stylized proportions: slightly expressive rounded head
-  const headGeo = new THREE.SphereGeometry(0.132, 30, 26);
-  headGeo.scale(0.93, 1.08, 0.96);
+  const headGeo = new THREE.SphereGeometry(0.134, 48, 40);
+  headGeo.scale(0.94, 1.07, 0.96);
   addRigid(headGeo, skinMat, 4, 0, 1.70, 0.004, 0, 0, 0, 'HeadMesh');
 
-  const noseGeo = new THREE.SphereGeometry(0.018, 14, 14);
-  noseGeo.scale(0.88, 1.05, 1.25);
-  addRigid(noseGeo, skinMat, 4, 0, 1.69, 0.13, 0, 0, 0, 'NoseMesh');
+  const noseGeo = new THREE.SphereGeometry(0.018, 20, 20);
+  noseGeo.scale(0.86, 1.04, 1.24);
+  addRigid(noseGeo, skinMat, 4, 0, 1.69, 0.132, 0, 0, 0, 'NoseMesh');
 
   for (const s of [-1, 1]) {
-    const earGeo = new THREE.SphereGeometry(0.025, 14, 14);
+    const earGeo = new THREE.SphereGeometry(0.025, 20, 20);
     earGeo.scale(0.45, 1.0, 0.75);
-    addRigid(earGeo, skinMat, 4, s * 0.124, 1.695, -0.006, 0, 0, 0, s === -1 ? 'LeftEar' : 'RightEar');
+    addRigid(earGeo, skinMat, 4, s * 0.126, 1.695, -0.006, 0, 0, 0, s === -1 ? 'LeftEar' : 'RightEar');
   }
 
-  // Groomed Rounded Hair (seamless crown + back-of-head wrap from ear to ear, zero face overlap)
-  const hairCapGeo = new THREE.SphereGeometry(0.136, 30, 22, 0, Math.PI * 2, 0, Math.PI * 0.54);
+  // Sculpted Smooth Groomed Hair (unified organic dome + smooth swept wave, zero bumps)
+  const hairCapGeo = new THREE.SphereGeometry(0.139, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.56);
   hairCapGeo.scale(0.97, 1.05, 1.01);
-  addRigid(hairCapGeo, hairMat, 4, 0, 1.728, -0.012, 0.24, 0, 0, 'HairCap');
+  addRigid(hairCapGeo, hairMat, 4, 0, 1.722, -0.008, 0.20, 0, 0, 'HairCap');
 
-  // In Three.js SphereGeometry, phi=PI..2*PI is the -Z back hemisphere (ear to ear)
-  const hairBackGeo = new THREE.SphereGeometry(0.135, 28, 18, Math.PI * 0.96, Math.PI * 1.08, Math.PI * 0.24, Math.PI * 0.46);
-  hairBackGeo.scale(0.97, 1.05, 1.00);
-  addRigid(hairBackGeo, hairMat, 4, 0, 1.702, -0.004, 0.04, 0, 0, 'HairBack');
+  const hairBackGeo = new THREE.SphereGeometry(0.138, 40, 26, Math.PI * 0.96, Math.PI * 1.08, Math.PI * 0.22, Math.PI * 0.48);
+  hairBackGeo.scale(0.97, 1.05, 1.01);
+  addRigid(hairBackGeo, hairMat, 4, 0, 1.716, -0.008, 0.08, 0, 0, 'HairBack');
 
   for (const s of [-1, 1]) {
-    const sideburnGeo = new THREE.CapsuleGeometry(0.013, 0.032, 6, 10);
-    addRigid(sideburnGeo, hairMat, 4, s * 0.116, 1.716, 0.012, 0.06, 0, s * -0.06, s === -1 ? 'LeftSideburn' : 'RightSideburn');
+    const sideburnGeo = new THREE.CapsuleGeometry(0.013, 0.032, 8, 14);
+    addRigid(sideburnGeo, hairMat, 4, s * 0.118, 1.716, 0.012, 0.06, 0, s * -0.06, s === -1 ? 'LeftSideburn' : 'RightSideburn');
   }
 
-  const hairFrontGeo = new THREE.CapsuleGeometry(0.036, 0.105, 8, 16);
-  hairFrontGeo.rotateZ(Math.PI / 2.08);
-  hairFrontGeo.scale(1.0, 0.72, 0.92);
-  addRigid(hairFrontGeo, hairMat, 4, 0.01, 1.825, 0.040, 0.08, 0.08, 0.08, 'HairWave');
+  const hairFrontGeo = new THREE.SphereGeometry(0.068, 28, 22);
+  hairFrontGeo.scale(1.42, 0.52, 0.96);
+  addRigid(hairFrontGeo, hairMat, 4, 0.008, 1.816, 0.044, 0.14, 0.06, 0.04, 'HairWave');
 
-  // Direct Child Face Nodes on headBone (for real-time blinking & surprise animations in scene!)
+  // Direct Child Face Nodes on headBone (high-resolution eyes, specular catchlights & animated expressions)
   const faceGroup = new THREE.Group();
   faceGroup.name = 'FaceGroup';
-  faceGroup.position.set(0, 0.12, 0); // headBone at y=1.58 -> world y=1.70
+  faceGroup.position.set(0, 0.12, 0);
   headBone.add(faceGroup);
 
   for (const [s, tag] of [
@@ -562,59 +568,59 @@ function createExecutiveSceneAndClips() {
     [1, 'Right'],
   ]) {
     const sclera = new THREE.Mesh(
-      new THREE.SphereGeometry(0.023, 18, 16).scale(1.06, 1.08, 0.58),
+      new THREE.SphereGeometry(0.025, 24, 20).scale(1.06, 1.08, 0.56),
       scleraMat
     );
     sclera.name = `${tag}Sclera`;
-    sclera.position.set(s * 0.046, 0.022, 0.113);
+    sclera.position.set(s * 0.047, 0.022, 0.114);
     faceGroup.add(sclera);
 
     const iris = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0135, 14, 14).scale(1, 1, 0.5),
+      new THREE.SphereGeometry(0.0145, 20, 20).scale(1, 1, 0.5),
       irisMat
     );
     iris.name = `${tag}Iris`;
-    iris.position.set(s * 0.046, 0.022, 0.122);
+    iris.position.set(s * 0.047, 0.022, 0.124);
     faceGroup.add(iris);
 
-    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), catchlightMat);
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.0046, 12, 12), catchlightMat);
     catchlight.name = `${tag}Catchlight`;
-    catchlight.position.set(s * 0.046 + 0.0045, 0.027, 0.128);
+    catchlight.position.set(s * 0.047 + 0.0048, 0.028, 0.131);
     faceGroup.add(catchlight);
 
     const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0245, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1.08, 1.08, 0.65),
+      new THREE.SphereGeometry(0.0265, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1.08, 1.08, 0.62),
       skinMat
     );
     lid.name = `${tag}Eyelid`;
-    lid.position.set(s * 0.046, 0.025, 0.114);
+    lid.position.set(s * 0.047, 0.025, 0.115);
     lid.scale.y = 0.18;
     faceGroup.add(lid);
 
     const brow = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.0055, 0.028, 6, 10).rotateZ(Math.PI / 2),
+      new THREE.CapsuleGeometry(0.0056, 0.030, 8, 14).rotateZ(Math.PI / 2),
       hairMat
     );
     brow.name = `${tag}Brow`;
-    brow.position.set(s * 0.047, 0.056, 0.118);
+    brow.position.set(s * 0.048, 0.058, 0.119);
     brow.rotation.z = s * -0.06;
     faceGroup.add(brow);
   }
 
   const mouthClosed = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.0042, 0.028, 6, 10).rotateZ(Math.PI / 2),
+    new THREE.CapsuleGeometry(0.0042, 0.028, 8, 14).rotateZ(Math.PI / 2),
     lipMat
   );
   mouthClosed.name = 'MouthClosed';
-  mouthClosed.position.set(0, -0.056, 0.114);
+  mouthClosed.position.set(0, -0.056, 0.116);
   faceGroup.add(mouthClosed);
 
   const mouthSurprised = new THREE.Mesh(
-    new THREE.SphereGeometry(0.021, 16, 16).scale(0.92, 1.25, 0.52),
+    new THREE.SphereGeometry(0.022, 22, 22).scale(0.92, 1.24, 0.50),
     mouthMat
   );
   mouthSurprised.name = 'MouthSurprised';
-  mouthSurprised.position.set(0, -0.058, 0.111);
+  mouthSurprised.position.set(0, -0.058, 0.113);
   mouthSurprised.scale.setScalar(0.01);
   faceGroup.add(mouthSurprised);
 
@@ -628,36 +634,36 @@ function createExecutiveSceneAndClips() {
   const LA_DOWN = 1.40;
   const RA_DOWN = -1.40;
 
-  // 1. Confident Stylized Walk Cycle (0.92s loop)
-  const wT = [0, 0.23, 0.46, 0.69, 0.92];
-  const walk = new THREE.AnimationClip('walk', 0.92, [
+  // 1. Crisp Fast Brisk Walk Cycle (0.56s)
+  const wT = [0, 0.14, 0.28, 0.42, 0.56];
+  const walk = new THREE.AnimationClip('walk', 0.56, [
     vecTrack('Hips', wT, [
       [0, 0.88, 0],
-      [0, 0.92, 0],
+      [0, 0.928, 0],
       [0, 0.88, 0],
-      [0, 0.92, 0],
+      [0, 0.928, 0],
       [0, 0.88, 0],
     ]),
     quatTrack('Hips', wT, [
-      [0.03, 0.08, 0],
-      [0.02, 0, 0.025],
-      [0.03, -0.08, 0],
-      [0.02, 0, -0.025],
-      [0.03, 0.08, 0],
+      [0.04, 0.09, 0],
+      [0.02, 0, 0.030],
+      [0.04, -0.09, 0],
+      [0.02, 0, -0.030],
+      [0.04, 0.09, 0],
     ]),
     quatTrack('Spine', wT, [
-      [0.03, -0.04, 0],
-      [0.04, 0, 0],
-      [0.03, 0.04, 0],
-      [0.04, 0, 0],
-      [0.03, -0.04, 0],
+      [0.04, -0.04, 0],
+      [0.05, 0, 0],
+      [0.04, 0.04, 0],
+      [0.05, 0, 0],
+      [0.04, -0.04, 0],
     ]),
     quatTrack('Chest', wT, [
-      [0.04, -0.06, 0],
-      [0.03, 0, -0.02],
-      [0.04, 0.06, 0],
-      [0.03, 0, 0.02],
-      [0.04, -0.06, 0],
+      [0.04, -0.07, 0],
+      [0.03, 0, -0.025],
+      [0.04, 0.07, 0],
+      [0.03, 0, 0.025],
+      [0.04, -0.07, 0],
     ]),
     quatTrack('Head', wT, [
       [-0.02, 0.04, 0],
@@ -667,25 +673,25 @@ function createExecutiveSceneAndClips() {
       [-0.02, 0.04, 0],
     ]),
     quatTrack('LeftArm', wT, [
-      [0.34, 0, LA_DOWN],
+      [0.44, 0, LA_DOWN],
       [0.0, 0, LA_DOWN],
-      [-0.36, 0, LA_DOWN],
+      [-0.46, 0, LA_DOWN],
       [0.0, 0, LA_DOWN],
-      [0.34, 0, LA_DOWN],
+      [0.44, 0, LA_DOWN],
     ]),
     quatTrack('LeftForeArm', wT, [
-      [0, 0.22, 0],
-      [0, 0.28, 0],
-      [0, 0.42, 0],
-      [0, 0.28, 0],
-      [0, 0.22, 0],
+      [0, 0.24, 0],
+      [0, 0.34, 0],
+      [0, 0.48, 0],
+      [0, 0.34, 0],
+      [0, 0.24, 0],
     ]),
     quatTrack('RightArm', wT, [
-      [-0.12, 0, RA_DOWN - 0.06],
+      [-0.14, 0, RA_DOWN - 0.06],
       [-0.02, 0, RA_DOWN - 0.06],
-      [0.09, 0, RA_DOWN - 0.06],
+      [0.10, 0, RA_DOWN - 0.06],
       [-0.02, 0, RA_DOWN - 0.06],
-      [-0.12, 0, RA_DOWN - 0.06],
+      [-0.14, 0, RA_DOWN - 0.06],
     ]),
     quatTrack('RightForeArm', wT, [
       [0, -0.14, 0],
@@ -695,107 +701,107 @@ function createExecutiveSceneAndClips() {
       [0, -0.14, 0],
     ]),
     quatTrack('LeftUpLeg', wT, [
-      [-0.42, 0, 0],
-      [0.04, 0, 0],
-      [0.40, 0, 0],
-      [-0.14, 0, 0],
-      [-0.42, 0, 0],
+      [-0.48, 0, 0],
+      [0.05, 0, 0],
+      [0.46, 0, 0],
+      [-0.16, 0, 0],
+      [-0.48, 0, 0],
     ]),
     quatTrack('LeftLeg', wT, [
-      [0.14, 0, 0],
+      [0.16, 0, 0],
       [0.08, 0, 0],
-      [0.24, 0, 0],
-      [0.62, 0, 0],
-      [0.14, 0, 0],
+      [0.26, 0, 0],
+      [0.68, 0, 0],
+      [0.16, 0, 0],
     ]),
     quatTrack('RightUpLeg', wT, [
-      [0.40, 0, 0],
-      [-0.14, 0, 0],
-      [-0.42, 0, 0],
-      [0.04, 0, 0],
-      [0.40, 0, 0],
+      [0.46, 0, 0],
+      [-0.16, 0, 0],
+      [-0.48, 0, 0],
+      [0.05, 0, 0],
+      [0.46, 0, 0],
     ]),
     quatTrack('RightLeg', wT, [
-      [0.24, 0, 0],
-      [0.62, 0, 0],
-      [0.14, 0, 0],
+      [0.26, 0, 0],
+      [0.68, 0, 0],
+      [0.16, 0, 0],
       [0.08, 0, 0],
-      [0.24, 0, 0],
+      [0.26, 0, 0],
     ]),
     quatTrack('LeftFoot', wT, [
-      [0.22, 0, 0],
+      [0.24, 0, 0],
       [-0.05, 0, 0],
-      [-0.22, 0, 0],
+      [-0.24, 0, 0],
       [0.08, 0, 0],
-      [0.22, 0, 0],
+      [0.24, 0, 0],
     ]),
     quatTrack('RightFoot', wT, [
-      [-0.22, 0, 0],
+      [-0.24, 0, 0],
       [0.08, 0, 0],
-      [0.22, 0, 0],
+      [0.24, 0, 0],
       [-0.05, 0, 0],
-      [-0.22, 0, 0],
+      [-0.24, 0, 0],
     ]),
   ]);
 
-  // 2. Careful Briefcase Placement on Floor (1.05s)
-  const pT = [0, 0.30, 0.62, 0.85, 1.05];
-  const place = new THREE.AnimationClip('place', 1.05, [
+  // 2. Crisp Briefcase Placement (0.40s)
+  const pT = [0, 0.11, 0.22, 0.32, 0.40];
+  const place = new THREE.AnimationClip('place', 0.40, [
     vecTrack('Hips', pT, [
       [0, 0.90, 0],
-      [0, 0.74, -0.04],
-      [0, 0.67, -0.05],
-      [0, 0.74, -0.02],
-      [0, 0.86, 0],
+      [0, 0.71, -0.04],
+      [0, 0.65, -0.05],
+      [0, 0.72, -0.02],
+      [0, 0.80, 0],
     ]),
     quatTrack('Hips', pT, [
       [0, 0, 0],
-      [0.18, 0, 0],
-      [0.26, -0.08, 0],
-      [0.14, -0.05, 0],
-      [0.03, 0, 0],
+      [0.22, 0, 0],
+      [0.30, -0.08, 0],
+      [0.18, -0.04, 0],
+      [0.06, 0, 0],
     ]),
     quatTrack('Spine', pT, [
       [0.03, 0, 0],
       [0.24, 0, 0],
       [0.32, -0.06, 0],
       [0.18, 0, 0],
-      [0.04, 0, 0],
+      [0.08, 0, 0],
     ]),
     quatTrack('Chest', pT, [
       [0.02, 0, 0],
       [0.18, 0, 0],
       [0.24, -0.05, 0],
       [0.14, 0, 0],
-      [0.03, 0, 0],
+      [0.06, 0, 0],
     ]),
     quatTrack('Head', pT, [
       [0.04, 0, 0],
-      [-0.1, 0, 0],
+      [-0.10, 0, 0],
       [-0.16, 0, 0],
       [-0.06, 0, 0],
-      [0.06, 0, 0],
+      [0.04, 0, 0],
     ]),
     quatTrack('LeftArm', pT, [
       [0, 0, LA_DOWN],
-      [0.18, 0, LA_DOWN - 0.12],
-      [0.22, 0, LA_DOWN - 0.15],
+      [0.20, 0, LA_DOWN - 0.12],
+      [0.24, 0, LA_DOWN - 0.15],
       [0.12, 0, LA_DOWN - 0.08],
-      [0, 0, LA_DOWN],
+      [0.06, 0, LA_DOWN],
     ]),
     quatTrack('LeftForeArm', pT, [
       [0, 0.22, 0],
       [0, 0.44, 0],
       [0, 0.52, 0],
       [0, 0.34, 0],
-      [0, 0.22, 0],
+      [0, 0.24, 0],
     ]),
     quatTrack('RightArm', pT, [
       [-0.05, 0, RA_DOWN],
-      [-0.50, 0, RA_DOWN + 0.08],
-      [-0.66, 0, RA_DOWN + 0.12],
+      [-0.54, 0, RA_DOWN + 0.08],
+      [-0.68, 0, RA_DOWN + 0.12],
       [-0.36, 0, RA_DOWN + 0.05],
-      [-0.10, 0, RA_DOWN],
+      [-0.12, 0, RA_DOWN],
     ]),
     quatTrack('RightForeArm', pT, [
       [0, -0.15, 0],
@@ -806,170 +812,215 @@ function createExecutiveSceneAndClips() {
     ]),
     quatTrack('LeftUpLeg', pT, [
       [-0.08, 0, 0],
-      [-0.56, 0, 0],
-      [-0.75, 0, 0],
+      [-0.58, 0, 0],
+      [-0.78, 0, 0],
       [-0.48, 0, 0],
-      [-0.16, 0, 0],
+      [-0.22, 0, 0],
     ]),
     quatTrack('LeftLeg', pT, [
       [0.12, 0, 0],
-      [0.84, 0, 0],
-      [1.08, 0, 0],
+      [0.86, 0, 0],
+      [1.10, 0, 0],
       [0.70, 0, 0],
-      [0.22, 0, 0],
+      [0.34, 0, 0],
     ]),
     quatTrack('RightUpLeg', pT, [
       [0.06, 0, 0],
-      [-0.42, 0, 0],
-      [-0.60, 0, 0],
+      [-0.44, 0, 0],
+      [-0.62, 0, 0],
       [-0.38, 0, 0],
-      [-0.12, 0, 0],
+      [-0.18, 0, 0],
     ]),
     quatTrack('RightLeg', pT, [
       [0.08, 0, 0],
-      [0.70, 0, 0],
-      [0.94, 0, 0],
+      [0.72, 0, 0],
+      [0.96, 0, 0],
       [0.60, 0, 0],
-      [0.18, 0, 0],
+      [0.28, 0, 0],
     ]),
     quatTrack('LeftFoot', pT, [
       [-0.04, 0, 0],
       [-0.26, 0, 0],
       [-0.34, 0, 0],
       [-0.20, 0, 0],
-      [-0.06, 0, 0],
+      [-0.10, 0, 0],
     ]),
     quatTrack('RightFoot', pT, [
       [-0.10, 0, 0],
       [-0.26, 0, 0],
       [-0.32, 0, 0],
       [-0.20, 0, 0],
-      [-0.06, 0, 0],
+      [-0.10, 0, 0],
     ]),
   ]);
 
-  // 3. Snappy Multi-Step Startled Jump Backwards (0.92s)
-  const jT = [0, 0.14, 0.34, 0.56, 0.74, 0.92];
-  const jumpBack = new THREE.AnimationClip('jumpBack', 0.92, [
+  // 3. Explosive High-Flying 360° Startled Backflip (0.68s, 9 keyframes < 48deg per step!)
+  const jT = [0, 0.08, 0.16, 0.25, 0.34, 0.43, 0.52, 0.60, 0.68];
+  const jumpBack = new THREE.AnimationClip('jumpBack', 0.68, [
     vecTrack('Hips', jT, [
-      [0, 0.84, 0],
-      [0, 0.77, 0],
-      [0, 0.95, 0],
-      [0, 0.84, 0],
-      [0, 0.90, 0],
-      [0, 0.89, 0],
+      [0, 0.72, 0],
+      [0, 1.06, 0],
+      [0, 1.38, 0],
+      [0, 1.60, 0],
+      [0, 1.66, 0],
+      [0, 1.48, 0],
+      [0, 1.14, 0],
+      [0, 0.78, 0],
+      [0, 0.895, 0],
     ]),
     quatTrack('Hips', jT, [
-      [0.04, 0, 0],
-      [-0.12, 0, 0],
-      [-0.15, 0.08, 0],
-      [-0.10, -0.06, 0],
-      [-0.06, 0.03, 0],
-      [-0.02, 0, 0],
+      [0.16, 0, 0],
+      [-0.62, 0, 0],
+      [-1.44, 0, 0],
+      [-2.28, 0, 0],
+      [-3.14, 0, 0],
+      [-4.02, 0, 0],
+      [-4.90, 0, 0],
+      [-5.82, 0, 0],
+      [-6.2832, 0, 0],
     ]),
     quatTrack('Spine', jT, [
-      [0.04, 0, 0],
-      [-0.20, 0, 0],
-      [-0.24, 0.05, 0],
-      [-0.16, -0.05, 0],
-      [-0.10, 0, 0],
-      [-0.04, 0, 0],
+      [0.14, 0, 0],
+      [-0.24, 0, 0],
+      [-0.44, 0, 0],
+      [-0.48, 0, 0],
+      [-0.44, 0, 0],
+      [-0.32, 0, 0],
+      [-0.18, 0, 0],
+      [-0.08, 0, 0],
+      [0.0, 0, 0],
     ]),
     quatTrack('Chest', jT, [
-      [0.04, 0, 0],
-      [-0.16, 0, 0],
+      [0.10, 0, 0],
       [-0.18, 0, 0],
+      [-0.34, 0, 0],
+      [-0.38, 0, 0],
+      [-0.34, 0, 0],
+      [-0.22, 0, 0],
       [-0.12, 0, 0],
-      [-0.06, 0, 0],
-      [-0.02, 0, 0],
+      [-0.04, 0.02, 0],
+      [0.03, 0.04, 0],
     ]),
     quatTrack('Head', jT, [
-      [0.04, 0, 0],
-      [-0.16, 0, 0],
-      [-0.12, -0.06, 0],
-      [-0.04, 0.04, 0],
-      [0.04, 0.08, 0],
-      [0.08, 0.14, 0],
+      [-0.08, 0, 0],
+      [-0.24, 0, 0],
+      [-0.28, 0, 0],
+      [-0.22, 0, 0],
+      [-0.14, 0, 0],
+      [-0.02, -0.04, 0],
+      [0.04, -0.10, 0],
+      [0.08, -0.15, 0],
+      [0.10, -0.18, 0.02],
     ]),
     quatTrack('LeftArm', jT, [
-      [0, 0, LA_DOWN],
+      [0.32, 0, LA_DOWN - 0.16],
+      [-1.08, 0, LA_DOWN - 0.85],
+      [-0.96, 0, LA_DOWN - 0.72],
+      [-0.86, 0, LA_DOWN - 0.62],
       [-0.78, 0, LA_DOWN - 0.56],
-      [-0.92, 0, LA_DOWN - 0.66],
-      [-0.74, 0, LA_DOWN - 0.50],
-      [-0.58, 0, LA_DOWN - 0.34],
-      [-0.52, 0, LA_DOWN - 0.28],
+      [-0.72, 0, LA_DOWN - 0.50],
+      [-0.64, 0, LA_DOWN - 0.42],
+      [-0.56, 0, LA_DOWN - 0.35],
+      [-0.50, 0, LA_DOWN - 0.30],
     ]),
     quatTrack('LeftForeArm', jT, [
-      [0, 0.20, 0],
-      [0, 1.12, 0],
-      [0, 1.24, 0],
-      [0, 1.08, 0],
-      [0, 1.02, 0],
-      [0, 0.96, 0],
+      [0, 0.32, 0],
+      [0, 1.38, 0],
+      [0, 1.56, 0],
+      [0, 1.62, 0],
+      [0, 1.52, 0],
+      [0, 1.34, 0],
+      [0, 1.18, 0],
+      [0, 1.10, 0],
+      [0, 1.04, 0],
     ]),
     quatTrack('RightArm', jT, [
-      [0, 0, RA_DOWN],
+      [0.32, 0, RA_DOWN + 0.16],
+      [-1.02, 0, RA_DOWN + 0.80],
+      [-0.88, 0, RA_DOWN + 0.66],
       [-0.76, 0, RA_DOWN + 0.54],
-      [-0.88, 0, RA_DOWN + 0.62],
-      [-0.64, 0, RA_DOWN + 0.42],
-      [-0.36, 0, RA_DOWN + 0.22],
-      [-0.14, 0, RA_DOWN + 0.10],
+      [-0.66, 0, RA_DOWN + 0.46],
+      [-0.50, 0, RA_DOWN + 0.36],
+      [-0.34, 0, RA_DOWN + 0.24],
+      [-0.18, 0, RA_DOWN + 0.14],
+      [-0.10, 0, RA_DOWN + 0.08],
     ]),
     quatTrack('RightForeArm', jT, [
-      [0, -0.20, 0],
-      [0, -1.08, 0],
-      [0, -1.16, 0],
-      [0, -0.84, 0],
-      [0, -0.45, 0],
-      [0, -0.26, 0],
+      [0, -0.32, 0],
+      [0, -1.34, 0],
+      [0, -1.52, 0],
+      [0, -1.46, 0],
+      [0, -1.24, 0],
+      [0, -0.92, 0],
+      [0, -0.58, 0],
+      [0, -0.34, 0],
+      [0, -0.24, 0],
     ]),
     quatTrack('LeftUpLeg', jT, [
-      [-0.16, 0, 0],
-      [-0.42, 0, 0],
-      [0.42, 0, 0.06],
-      [-0.34, 0, 0.06],
-      [0.20, 0, 0.06],
-      [-0.08, 0, 0.08],
+      [-0.46, 0, 0],
+      [-0.98, 0, 0.03],
+      [-1.36, 0, 0.05],
+      [-1.48, 0, 0.05],
+      [-1.36, 0, 0.05],
+      [-0.92, 0, 0.06],
+      [-0.58, 0, 0.07],
+      [-0.42, 0, 0.08],
+      [-0.06, 0, 0.08],
     ]),
     quatTrack('LeftLeg', jT, [
-      [0.22, 0, 0],
+      [0.84, 0, 0],
+      [1.38, 0, 0],
+      [1.82, 0, 0],
+      [1.92, 0, 0],
+      [1.80, 0, 0],
+      [1.28, 0, 0],
+      [0.86, 0, 0],
       [0.72, 0, 0],
-      [0.32, 0, 0],
-      [0.74, 0, 0],
-      [0.26, 0, 0],
-      [0.14, 0, 0],
+      [0.10, 0, 0],
     ]),
     quatTrack('RightUpLeg', jT, [
-      [-0.12, 0, 0],
-      [-0.34, 0, 0],
-      [-0.40, 0, -0.06],
-      [0.44, 0, -0.06],
-      [-0.24, 0, -0.06],
-      [0.06, 0, -0.08],
+      [-0.44, 0, 0],
+      [-0.94, 0, -0.03],
+      [-1.32, 0, -0.05],
+      [-1.44, 0, -0.05],
+      [-1.32, 0, -0.05],
+      [-0.88, 0, -0.06],
+      [-0.52, 0, -0.07],
+      [-0.36, 0, -0.08],
+      [0.04, 0, -0.08],
     ]),
     quatTrack('RightLeg', jT, [
-      [0.18, 0, 0],
-      [0.60, 0, 0],
-      [0.72, 0, 0],
-      [0.26, 0, 0],
-      [0.48, 0, 0],
-      [0.12, 0, 0],
+      [0.80, 0, 0],
+      [1.34, 0, 0],
+      [1.78, 0, 0],
+      [1.88, 0, 0],
+      [1.74, 0, 0],
+      [1.22, 0, 0],
+      [0.80, 0, 0],
+      [0.66, 0, 0],
+      [0.08, 0, 0],
     ]),
     quatTrack('LeftFoot', jT, [
+      [-0.26, 0, 0],
+      [0.24, 0, 0],
+      [0.38, 0, 0],
+      [0.42, 0, 0],
+      [0.36, 0, 0],
+      [0.20, 0, 0],
       [-0.06, 0, 0],
-      [-0.20, 0, 0],
-      [0.22, 0, 0],
-      [-0.18, 0, 0],
-      [0.04, 0, 0],
+      [-0.22, 0, 0],
       [-0.04, 0, 0],
     ]),
     quatTrack('RightFoot', jT, [
+      [-0.26, 0, 0],
+      [0.24, 0, 0],
+      [0.38, 0, 0],
+      [0.42, 0, 0],
+      [0.36, 0, 0],
+      [0.20, 0, 0],
       [-0.06, 0, 0],
-      [-0.18, 0, 0],
-      [-0.20, 0, 0],
-      [0.22, 0, 0],
-      [-0.14, 0, 0],
-      [-0.08, 0, 0],
+      [-0.22, 0, 0],
+      [-0.10, 0, 0],
     ]),
   ]);
 
@@ -1137,14 +1188,14 @@ function createBriefcaseScene() {
   baseMesh.receiveShadow = true;
   bodyGroup.add(baseMesh);
 
-  // Interior suede tray & golden-white glow plate
-  const suedeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.01, 0.23), suedeMat);
-  suedeMesh.position.set(0, 0.074, 0);
+  // Interior suede tray & golden-white glow plate (clean vertical clearance above base top y=0.080)
+  const suedeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.006, 0.22), suedeMat);
+  suedeMesh.position.set(0, 0.084, 0);
   bodyGroup.add(suedeMesh);
 
-  const glowMesh = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.008, 0.19), glowMat);
+  const glowMesh = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.006, 0.18), glowMat);
   glowMesh.name = 'GlowPlate';
-  glowMesh.position.set(0, 0.079, 0);
+  glowMesh.position.set(0, 0.091, 0);
   bodyGroup.add(glowMesh);
 
   // Stitched leather handle + brass rings on +Z front edge
@@ -1184,7 +1235,7 @@ function createBriefcaseScene() {
   // Hinged Beveled Lid along -Z back edge
   const lidPivot = new THREE.Group();
   lidPivot.name = 'LidPivot';
-  lidPivot.position.set(0, 0.080, -0.138);
+  lidPivot.position.set(0, 0.082, -0.138);
   bodyGroup.add(lidPivot);
 
   const lidProfile = roundedRectShape(0.38, 0.26, 0.028);
@@ -1197,14 +1248,14 @@ function createBriefcaseScene() {
   });
   lidGeo.rotateX(-Math.PI / 2);
   const lidMesh = new THREE.Mesh(lidGeo, leatherMat);
-  lidMesh.position.set(0, 0.007, 0.138);
+  lidMesh.position.set(0, 0.015, 0.138);
   lidMesh.castShadow = true;
   lidMesh.receiveShadow = true;
   lidPivot.add(lidMesh);
 
-  // Dark suede inner lining on underside of open lid so lid stays visibly distinct from glow
-  const lidLiner = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.006, 0.23), suedeMat);
-  lidLiner.position.set(0, 0.003, 0.138);
+  // Dark suede inner lining cleanly below lidMesh bottom (0.008) with zero Z-fighting
+  const lidLiner = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.005, 0.22), suedeMat);
+  lidLiner.position.set(0, 0.0045, 0.138);
   lidPivot.add(lidLiner);
 
   return root;

@@ -25,19 +25,19 @@ interface CinematicBriefcaseSceneProps {
   onWebGLFallback?: () => void;
 }
 
-// Crisp, engaging pacing (~6.1s total)
-const T_WALK_END = 1.85;
-const T_RELEASE_CASE = 2.45;
-const T_PLACE_END = 2.85;
-const T_JUMP_END = 3.77;
-const T_UNLOCK_END = 4.55;
-const T_OPEN_END = 5.55;
-const T_EMERGE_END = 6.15;
+// Fast, rhythmic, beat-synced pacing (~2.95s total)
+const T_WALK_END = 0.78;
+const T_RELEASE_CASE = 1.00;
+const T_PLACE_END = 1.16;
+const T_JUMP_END = 1.84;
+const T_UNLOCK_END = 2.12;
+const T_OPEN_END = 2.58;
+const T_EMERGE_END = 2.95;
 
 // Minimalist centered stage coordinates matching reference composition
-const START_X = -2.65;
-const CENTER_X = -0.08;
-const FINAL_CHAR_X = -0.60;
+const START_X = -2.45;
+const CENTER_X = -0.06;
+const FINAL_CHAR_X = -0.58;
 const FINAL_CHAR_Z = -0.04;
 const CASE_FLOOR_X = 0.34;
 const CASE_FLOOR_Z = 0.08;
@@ -57,46 +57,74 @@ function easeInOutCubic(x: number): number {
 
 function createGlowSpriteTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 60);
-  grad.addColorStop(0, 'rgba(255, 252, 236, 1)');
-  grad.addColorStop(0.28, 'rgba(255, 224, 138, 0.92)');
-  grad.addColorStop(0.62, 'rgba(245, 190, 72, 0.32)');
+  const grad = ctx.createRadialGradient(128, 128, 3, 128, 128, 118);
+  grad.addColorStop(0, 'rgba(255, 255, 245, 1)');
+  grad.addColorStop(0.18, 'rgba(255, 232, 155, 0.95)');
+  grad.addColorStop(0.46, 'rgba(245, 190, 72, 0.32)');
   grad.addColorStop(1, 'rgba(245, 190, 72, 0)');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle crisp 4-point star glint
+  ctx.save();
+  ctx.translate(128, 128);
+  ctx.fillStyle = 'rgba(255, 254, 244, 0.92)';
+  for (let a = 0; a < 2; a++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 /**
- * Soft-feathered golden-white light plume texture (zero harsh polygon cone edges).
+ * Crisp 512x512 studio golden-white light beam with zero rectangular border cutoff.
  */
 function createVerticalPlumeTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  const rad = ctx.createRadialGradient(128, 224, 8, 128, 120, 132);
-  rad.addColorStop(0, 'rgba(255, 252, 230, 0.95)');
-  rad.addColorStop(0.25, 'rgba(255, 232, 155, 0.65)');
-  rad.addColorStop(0.58, 'rgba(255, 212, 112, 0.20)');
-  rad.addColorStop(1, 'rgba(255, 212, 112, 0)');
-  ctx.fillStyle = rad;
-  ctx.fillRect(0, 0, 256, 256);
 
-  // Fade out cleanly near top & sides so no rectangular border is ever visible
-  const vMask = ctx.createLinearGradient(0, 0, 0, 256);
+  const rad = ctx.createRadialGradient(256, 448, 12, 256, 250, 240);
+  rad.addColorStop(0, 'rgba(255, 254, 238, 0.96)');
+  rad.addColorStop(0.24, 'rgba(255, 236, 166, 0.66)');
+  rad.addColorStop(0.58, 'rgba(255, 214, 118, 0.16)');
+  rad.addColorStop(1, 'rgba(255, 214, 118, 0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Softly feathered vertical core shaft (radial vertical falloff prevents any flat top bar)
+  ctx.save();
+  ctx.translate(256, 290);
+  ctx.scale(0.32, 1.0);
+  const shaft = ctx.createRadialGradient(0, 0, 8, 0, 0, 220);
+  shaft.addColorStop(0, 'rgba(255, 254, 244, 0.58)');
+  shaft.addColorStop(0.55, 'rgba(255, 244, 198, 0.22)');
+  shaft.addColorStop(1, 'rgba(255, 244, 198, 0)');
+  ctx.fillStyle = shaft;
+  ctx.beginPath();
+  ctx.arc(0, 0, 220, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const vMask = ctx.createLinearGradient(0, 0, 0, 512);
   vMask.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vMask.addColorStop(0.22, 'rgba(0, 0, 0, 1)');
+  vMask.addColorStop(0.28, 'rgba(0, 0, 0, 0.72)');
+  vMask.addColorStop(0.55, 'rgba(0, 0, 0, 1)');
   vMask.addColorStop(0.92, 'rgba(0, 0, 0, 1)');
   vMask.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.globalCompositeOperation = 'destination-in';
   ctx.fillStyle = vMask;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 512);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -167,7 +195,7 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: true,
         powerPreference: 'high-performance',
         alpha: false,
       });
@@ -176,13 +204,15 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       return;
     }
 
-    const dprCap = isSoftwareGl ? 1 : isMobileInit ? 1.75 : 2;
+    // Crisp Retina resolution on mobile & desktop without bogging down software GL
+    const dprCap = isSoftwareGl ? 1.5 : 2.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.toneMappingExposure = 1.12;
+    const useDynamicShadowMap = !isSoftwareGl;
+    renderer.shadowMap.enabled = useDynamicShadowMap;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -193,7 +223,7 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
     scene.background = new THREE.Color(STUDIO_BLUE);
 
     const camera = new THREE.PerspectiveCamera(
-      isMobileInit ? 45 : 36,
+      isMobileInit ? 40 : 33,
       (container.clientWidth || window.innerWidth) / Math.max(1, container.clientHeight || window.innerHeight),
       0.1,
       30
@@ -203,7 +233,7 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
     const roomEnv = new RoomEnvironment();
     const envTarget = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.78;
 
     // Clean invisible shadow-catcher floor plane (preserves pure solid blue backdrop)
     const shadowPlaneGeo = new THREE.PlaneGeometry(18, 18);
@@ -214,18 +244,19 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
     const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
     shadowPlane.rotation.x = -Math.PI / 2;
     shadowPlane.position.y = 0;
-    shadowPlane.receiveShadow = true;
+    shadowPlane.receiveShadow = useDynamicShadowMap;
     scene.add(shadowPlane);
 
-    // Bright, clean 3-point illustration lighting matching reference image
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f64f4, 1.35);
+    // Crisp 3-point Pixar-style studio lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b5ef0, 1.32);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.05);
-    keyLight.position.set(2.6, 5.4, 4.4);
-    if (!isSoftwareGl) {
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.25);
+    keyLight.position.set(2.5, 5.2, 4.2);
+    if (useDynamicShadowMap) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(isMobileInit ? 1024 : 2048, isMobileInit ? 1024 : 2048);
+      const smSize = isMobileInit ? 512 : 1024;
+      keyLight.shadow.mapSize.set(smSize, smSize);
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 14;
       keyLight.shadow.camera.left = -3.6;
@@ -346,8 +377,8 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
 
     const _camPos = new THREE.Vector3();
     const _camLook = new THREE.Vector3();
-    const _curCamPos = new THREE.Vector3(isMobile ? -0.95 : -1.05, 1.24, isMobile ? 4.95 : 4.25);
-    const _curCamLook = new THREE.Vector3(-0.85, 0.86, 0);
+    const _curCamPos = new THREE.Vector3(isMobile ? -0.82 : -0.88, 1.18, isMobile ? 4.30 : 3.68);
+    const _curCamLook = new THREE.Vector3(-0.76, 0.86, 0);
 
     const setPhase = (next: AnimationPhase) => {
       if (currentPhase !== next) {
@@ -435,11 +466,11 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       pMat.opacity = 0.80;
 
       if (isMobile) {
-        _curCamPos.set(-0.10, 1.30, 6.20);
-        _curCamLook.set(-0.10, -0.10, 0.04);
+        _curCamPos.set(-0.08, 1.24, 5.85);
+        _curCamLook.set(-0.08, -0.02, 0.04);
       } else {
-        _curCamPos.set(0.36, 1.32, 4.25);
-        _curCamLook.set(0.36, 0.88, 0.0);
+        _curCamPos.set(0.32, 1.18, 3.68);
+        _curCamLook.set(0.32, 0.88, 0.0);
       }
       setPhase('ready');
     };
@@ -456,8 +487,8 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         execScene = execGltf.scene;
         execScene.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            obj.castShadow = !isSoftwareGl;
-            obj.receiveShadow = true;
+            obj.castShadow = useDynamicShadowMap;
+            obj.receiveShadow = useDynamicShadowMap;
             obj.frustumCulled = false;
           }
         });
@@ -474,8 +505,8 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         caseScene = caseGltf.scene;
         caseScene.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            obj.castShadow = !isSoftwareGl;
-            obj.receiveShadow = true;
+            obj.castShadow = useDynamicShadowMap;
+            obj.receiveShadow = useDynamicShadowMap;
           }
         });
         caseBody = caseScene.getObjectByName('BriefcaseBody') || caseScene;
@@ -517,6 +548,9 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         }
 
         assetsReady = true;
+        if (!isSoftwareGl) {
+          renderer.compile(scene, camera);
+        }
         lastTime = performance.now();
 
         if (reducedRef.current || skipRef.current) {
@@ -529,20 +563,27 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         if (!isDisposed) onFallbackRef.current?.();
       });
 
-    // Resize & context loss handling
+    // Resize, visibility, and context loss handling
     const handleResize = () => {
       if (!container || isDisposed) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       isMobile = w < 1024;
-      camera.fov = isMobile ? 45 : 36;
+      camera.fov = isMobile ? 40 : 33;
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1 : isMobile ? 1.75 : 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1.5 : 2.5));
       renderer.setSize(w, h);
     };
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -556,12 +597,14 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       if (isDisposed || contextLost) return;
       rafId = requestAnimationFrame(renderLoop);
 
+      if (document.hidden) return;
+
       if (!assetsReady || !execScene || !caseScene || !mixer) {
         renderer.render(scene, camera);
         return;
       }
 
-      const rawDt = Math.min((now - lastTime) / 1000, isSoftwareGl ? 0.25 : 0.1);
+      const rawDt = Math.min((now - lastTime) / 1000, isSoftwareGl ? 0.22 : 0.08);
       lastTime = now;
 
       if ((skipRef.current || reducedRef.current) && currentPhase !== 'ready') {
@@ -587,9 +630,9 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       let shakeY = 0;
 
       if (elapsed < T_WALK_END) {
-        // Walk cleanly from left to center
+        // Fast brisk walk from left to center
         setPhase('walking');
-        switchAction(walkAction, 0.14);
+        switchAction(walkAction, 0.10);
         const u = easeInOutCubic(elapsed / T_WALK_END);
         execScene.position.set(
           THREE.MathUtils.lerp(START_X, CENTER_X, u),
@@ -598,32 +641,34 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         );
         execScene.rotation.y = Math.PI / 2 - u * 0.35;
         charShadowDisc.position.set(execScene.position.x, 0.004, execScene.position.z);
+        charShadowDisc.scale.setScalar(1);
         setSurpriseAmount(0);
 
-        _camPos.set(execScene.position.x * 0.48, 1.24, isMobile ? 4.95 : 4.25);
-        _camLook.set(execScene.position.x * 0.72 + 0.12, 0.86, 0);
+        _camPos.set(execScene.position.x * 0.42, 1.18, isMobile ? 4.35 : 3.68);
+        _camLook.set(execScene.position.x * 0.65 + 0.12, 0.86, 0);
       } else if (elapsed < T_PLACE_END) {
-        // Place small brown briefcase on floor
+        // Snappy crouch & place brown briefcase on floor
         setPhase('placing');
-        switchAction(placeAction, 0.18);
+        switchAction(placeAction, 0.08);
         const u = easeInOutCubic((elapsed - T_WALK_END) / (T_PLACE_END - T_WALK_END));
         execScene.position.set(CENTER_X, 0, 0.02);
         execScene.rotation.y = THREE.MathUtils.lerp(Math.PI / 2 - 0.35, 0.42, u);
         charShadowDisc.position.set(CENTER_X, 0.004, 0.02);
+        charShadowDisc.scale.setScalar(1);
         setSurpriseAmount(0);
 
         if (elapsed >= T_RELEASE_CASE && briefcaseInHand) {
           releaseCaseToFloor();
         }
 
-        _camPos.set(0.02, 1.22, isMobile ? 4.75 : 3.95);
+        _camPos.set(0.02, 1.16, isMobile ? 4.25 : 3.55);
         _camLook.set(0.06, 0.74, 0.04);
       } else if (elapsed < T_JUMP_END) {
-        // Jump quickly backwards reacting with surprised expression
+        // Fast explosive 360° backflip backwards in shock!
         setPhase('jumping');
-        switchAction(jumpAction, 0.10);
+        switchAction(jumpAction, 0.05);
         const u = (elapsed - T_PLACE_END) / (T_JUMP_END - T_PLACE_END);
-        const stepEase = easeOutCubic(Math.min(1, u * 1.06));
+        const stepEase = easeOutCubic(Math.min(1, u * 1.05));
         execScene.position.set(
           THREE.MathUtils.lerp(CENTER_X, FINAL_CHAR_X, stepEase),
           0,
@@ -631,23 +676,27 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         );
         execScene.rotation.y = THREE.MathUtils.lerp(0.42, 0.38, stepEase);
         charShadowDisc.position.set(execScene.position.x, 0.004, execScene.position.z);
-        setSurpriseAmount(easeOutCubic(Math.min(1, u * 3.2)));
+        // Shrink ground shadow slightly at apex of backflip for crisp airborne height cue
+        const airArc = Math.sin(Math.min(1, u) * Math.PI);
+        charShadowDisc.scale.setScalar(1 - airArc * 0.40);
+        setSurpriseAmount(easeOutCubic(Math.min(1, u * 3.0)));
 
-        if (u > 0.12 && u < 0.72) {
-          const decay = 1 - (u - 0.12) / 0.6;
-          shakeX = Math.sin(u * 42) * 0.014 * decay;
-          shakeY = Math.cos(u * 50) * 0.011 * decay;
+        if (u > 0.74 && u < 0.96) {
+          const decay = 1 - (u - 0.74) / 0.22;
+          shakeX = Math.sin(u * 54) * 0.014 * decay;
+          shakeY = Math.cos(u * 62) * 0.012 * decay;
         }
 
-        _camPos.set(isMobile ? -0.12 : -0.10, 1.26, isMobile ? 5.05 : 4.2);
-        _camLook.set(isMobile ? -0.12 : -0.12, 0.80, 0.02);
+        _camPos.set(-0.08, 1.24, isMobile ? 4.65 : 3.85);
+        _camLook.set(-0.08, 0.92, 0.02);
       } else if (elapsed < T_UNLOCK_END) {
-        // Briefcase shakes slightly & front brass clasp unlocks
+        // Briefcase shakes crisply & front brass clasp unlocks
         setPhase('unlocking');
-        switchAction(idleAction, 0.24);
+        switchAction(idleAction, 0.20);
         execScene.position.set(FINAL_CHAR_X, 0, FINAL_CHAR_Z);
         execScene.rotation.y = 0.38;
         charShadowDisc.position.set(FINAL_CHAR_X, 0.004, FINAL_CHAR_Z);
+        charShadowDisc.scale.setScalar(1);
         setSurpriseAmount(0.84);
 
         const u = (elapsed - T_JUMP_END) / (T_UNLOCK_END - T_JUMP_END);
@@ -660,22 +709,23 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
           );
           caseBody.rotation.z = Math.sin(elapsed * 56) * vib * 1.3;
         }
-        if (u > 0.62) {
-          const cl = easeOutCubic((u - 0.62) / 0.38);
+        if (u > 0.60) {
+          const cl = easeOutCubic((u - 0.60) / 0.40);
           if (claspLatch) claspLatch.rotation.x = cl * 0.95;
           if (glowPlateMat) glowPlateMat.emissiveIntensity = cl * 1.1;
           pointLight.intensity = cl * 2.0;
         }
 
-        _camPos.set(isMobile ? -0.12 : -0.05, 1.26, isMobile ? 5.05 : 4.15);
-        _camLook.set(isMobile ? -0.12 : -0.10, 0.78, 0.04);
+        _camPos.set(isMobile ? -0.10 : -0.05, 1.18, isMobile ? 4.45 : 3.65);
+        _camLook.set(-0.08, 0.78, 0.04);
       } else if (elapsed < T_OPEN_END) {
-        // Briefcase opens with soft golden-white glow
+        // Briefcase opens with crisp golden-white light beam
         setPhase('opening');
-        switchAction(idleAction, 0.22);
+        switchAction(idleAction, 0.18);
         execScene.position.set(FINAL_CHAR_X, 0, FINAL_CHAR_Z);
         execScene.rotation.y = 0.38;
         charShadowDisc.position.set(FINAL_CHAR_X, 0.004, FINAL_CHAR_Z);
+        charShadowDisc.scale.setScalar(1);
         setSurpriseAmount(0.72);
 
         const u = easeInOutCubic((elapsed - T_UNLOCK_END) / (T_OPEN_END - T_UNLOCK_END));
@@ -695,19 +745,20 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         pMat.opacity = glowU * 0.80;
 
         if (isMobile) {
-          _camPos.set(-0.10, 1.30, 5.95);
-          _camLook.set(-0.10, -0.02, 0.04);
+          _camPos.set(-0.08, 1.22, 5.65);
+          _camLook.set(-0.08, 0.06, 0.04);
         } else {
-          _camPos.set(0.28, 1.30, 4.25);
-          _camLook.set(0.26, 0.85, 0.02);
+          _camPos.set(0.24, 1.18, 3.68);
+          _camLook.set(0.24, 0.85, 0.02);
         }
       } else {
         // Login card emerges & businessman stays amazed beside open glowing briefcase
         setPhase(elapsed < T_EMERGE_END ? 'emerging' : 'ready');
-        switchAction(idleAction, 0.22);
+        switchAction(idleAction, 0.18);
         execScene.position.set(FINAL_CHAR_X, 0, FINAL_CHAR_Z);
         execScene.rotation.y = 0.38;
         charShadowDisc.position.set(FINAL_CHAR_X, 0.004, FINAL_CHAR_Z);
+        charShadowDisc.scale.setScalar(1);
         setSurpriseAmount(0.62);
 
         if (lidPivot) lidPivot.rotation.x = -1.62;
@@ -718,11 +769,11 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         pMat.opacity = 0.80;
 
         if (isMobile) {
-          _camPos.set(-0.10, 1.30, 6.20);
-          _camLook.set(-0.10, -0.10, 0.04);
+          _camPos.set(-0.08, 1.24, 5.85);
+          _camLook.set(-0.08, -0.02, 0.04);
         } else {
-          _camPos.set(0.36, 1.32, 4.25);
-          _camLook.set(0.36, 0.88, 0.0);
+          _camPos.set(0.32, 1.18, 3.68);
+          _camLook.set(0.32, 0.88, 0.0);
         }
       }
 
@@ -730,8 +781,8 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       if (elapsed >= T_UNLOCK_END) {
         for (let i = 0; i < pCount; i++) {
           const idx = i * 3;
-          particlePositions[idx + 1] += rawDt * (0.26 + (i % 5) * 0.04);
-          particlePositions[idx] += Math.sin(elapsed * 1.9 + i) * rawDt * 0.04;
+          particlePositions[idx + 1] += rawDt * (0.28 + (i % 5) * 0.04);
+          particlePositions[idx] += Math.sin(elapsed * 2.1 + i) * rawDt * 0.04;
           if (particlePositions[idx + 1] > 1.35) {
             particlePositions[idx + 1] = 0.12;
             particlePositions[idx] = ((i * 73) % 100) / 100 * 0.30 - 0.15;
@@ -740,7 +791,7 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
         pGeo.attributes.position.needsUpdate = true;
       }
 
-      const alpha = 1 - Math.exp(-rawDt * 4.5);
+      const alpha = 1 - Math.exp(-rawDt * 7.5);
       _curCamPos.lerp(_camPos, alpha);
       _curCamLook.lerp(_camLook, alpha);
       camera.position.set(_curCamPos.x + shakeX, _curCamPos.y + shakeY, _curCamPos.z);
@@ -755,6 +806,7 @@ export const CinematicBriefcaseScene: React.FC<CinematicBriefcaseSceneProps> = (
       isDisposed = true;
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
 
       mixer?.stopAllAction();

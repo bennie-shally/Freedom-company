@@ -75,16 +75,20 @@ export const AdminLogin: React.FC = () => {
         },
       });
 
-      if (verifyRes.ok) {
-        const data = await verifyRes.json();
-        if (data?.isAdmin) {
-          navigate('/admin/dashboard', { replace: true });
-          return;
-        }
+      const data = await verifyRes.json().catch(() => null);
+      if (verifyRes.ok && data?.isAdmin) {
+        navigate('/admin/dashboard', { replace: true });
+        return;
       }
 
       await signOut(auth);
-      setError('Unauthorized: This account does not have administrator privileges.');
+      if (verifyRes.status === 401) {
+        setError('Session verification failed. Please refresh the page and sign in again.');
+      } else if (verifyRes.status === 403) {
+        setError('Unauthorized: This account does not have administrator privileges.');
+      } else {
+        setError('Unable to verify administrator session with server. Please try again.');
+      }
     } catch (err: any) {
       const code = err?.code || '';
       if (
@@ -95,10 +99,14 @@ export const AdminLogin: React.FC = () => {
         setError('Invalid admin email or password. Please check and try again.');
       } else if (code === 'auth/invalid-email') {
         setError('Please enter a valid email address.');
+      } else if (code === 'auth/user-disabled') {
+        setError('This administrator account is currently disabled in Firebase Auth.');
       } else if (code === 'auth/too-many-requests') {
         setError('Too many failed attempts. Please wait a moment and try again.');
+      } else if (code === 'auth/network-request-failed') {
+        setError('Network error connecting to authentication service. Check your connection.');
       } else {
-        setError('Unable to sign in right now. Please check your connection and try again.');
+        setError(err?.message || 'Unable to sign in right now. Please check your connection and try again.');
       }
     } finally {
       setLoading(false);
@@ -131,17 +139,17 @@ export const AdminLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#1d42d8] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-clip">
+    <div className="min-h-dvh bg-[#3154E8] flex flex-col items-center justify-center p-4 pb-20 sm:p-6 relative overflow-x-clip">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 25%, rgba(96, 165, 250, 0.28) 0%, rgba(29, 66, 216, 0.92) 55%, rgba(18, 42, 148, 1) 100%)',
+            'radial-gradient(circle at 50% 22%, rgba(79, 125, 255, 0.45) 0%, rgba(49, 84, 232, 0.98) 60%, rgba(33, 62, 194, 1) 100%)',
         }}
       />
 
-      <div className="w-full max-w-md bg-[#0B1221]/95 border border-white/20 rounded-3xl p-6 sm:p-8 relative z-10 shadow-2xl space-y-6">
+      <div className="w-full max-w-md bg-[#0f172a] border border-white/15 rounded-3xl p-6 sm:p-8 relative z-10 shadow-2xl space-y-6">
         <div className="flex flex-col items-center gap-3.5 text-center">
           <div className="w-14 h-14 rounded-2xl bg-blue-500/15 flex items-center justify-center text-blue-400 border border-blue-400/30">
             <ShieldAlert className="w-7 h-7" />
@@ -225,7 +233,7 @@ export const AdminLogin: React.FC = () => {
               <label htmlFor="admin-email" className="text-xs font-medium text-slate-300">
                 Admin Email
               </label>
-              <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 px-4 py-3 rounded-xl focus-within:border-blue-500 transition-colors">
+              <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 px-4 py-3 rounded-xl focus-within:border-blue-500 transition-colors">
                 <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   id="admin-email"
@@ -258,7 +266,7 @@ export const AdminLogin: React.FC = () => {
                   Forgot password?
                 </button>
               </div>
-              <div className="flex items-center gap-3 bg-[#070B14] border border-slate-700/80 pl-4 pr-2 py-1.5 rounded-xl focus-within:border-blue-500 transition-colors">
+              <div className="flex items-center gap-3 bg-[#020617] border border-slate-700/80 pl-4 pr-2 py-1.5 rounded-xl focus-within:border-blue-500 transition-colors">
                 <Lock className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   id="admin-password"
