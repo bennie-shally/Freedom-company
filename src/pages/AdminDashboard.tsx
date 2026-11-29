@@ -161,10 +161,11 @@ export const AdminDashboard: React.FC = () => {
   useEffect(() => {
     if (loading) return;
 
-    if (!user) {
+    const activeUser = user ?? auth.currentUser;
+    if (!activeUser) {
       setAuthenticated(false);
       setVerifyingSession(false);
-      navigate('/login', { replace: true });
+      navigate('/admin/login', { replace: true });
       return;
     }
 
@@ -173,7 +174,7 @@ export const AdminDashboard: React.FC = () => {
 
     (async () => {
       try {
-        const idToken = await user.getIdToken();
+        const idToken = await activeUser.getIdToken();
         const res = await fetch('/api/admin/verify-session', {
           method: 'POST',
           headers: { Authorization: `Bearer ${idToken}` },
@@ -190,12 +191,12 @@ export const AdminDashboard: React.FC = () => {
         }
         setAuthenticated(false);
         setVerifyingSession(false);
-        navigate('/dashboard', { replace: true });
+        navigate('/admin/login', { replace: true });
       } catch {
         if (!cancelled) {
           setAuthenticated(false);
           setVerifyingSession(false);
-          navigate('/dashboard', { replace: true });
+          navigate('/admin/login', { replace: true });
         }
       }
     })();
@@ -213,7 +214,8 @@ export const AdminDashboard: React.FC = () => {
     );
   }
 
-  if (!user) {
+  const activeUser = user ?? auth.currentUser;
+  if (!activeUser) {
     return (
       <div className="min-h-screen bg-[#070B14] flex flex-col items-center justify-center p-6 text-center gap-6">
         <div className="w-16 h-16 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-400 border border-rose-500/20">
@@ -226,10 +228,10 @@ export const AdminDashboard: React.FC = () => {
           </p>
         </div>
         <button
-          onClick={() => navigate('/login?redirect=/admin/dashboard')}
+          onClick={() => navigate('/admin/login')}
           className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-xl transition-all"
         >
-          Go to Login
+          Go to Admin Login
         </button>
       </div>
     );

@@ -14,31 +14,35 @@ export const LiveActivityPopup: React.FC = () => {
   const [currentActivity, setCurrentActivity] = useState<GlobalLiveTx | null>(null);
   const location = useLocation();
 
+  const isLoginPage = location.pathname === '/login';
   const hideNav = ['/login', '/register', '/admin/login', '/landing', '/chat', '/loan-info'].includes(location.pathname);
   const isAdminPage = location.pathname.startsWith('/admin');
 
   // Hide on admin pages so it never distracts operators
   if (isAdminPage) return null;
 
-  const positionClass = hideNav
-    ? 'left-3 right-3 sm:right-auto sm:left-6 bottom-20 sm:bottom-6 sm:w-80'
+  const positionClass = isLoginPage
+    ? 'left-3 right-3 top-[60px] sm:w-80 sm:left-6 sm:right-auto lg:top-auto lg:bottom-6'
+    : hideNav
+    ? 'left-3 right-3 sm:right-auto sm:left-6 bottom-4 sm:bottom-6 sm:w-80'
     : 'left-3 right-[76px] sm:right-auto sm:left-6 bottom-20 lg:bottom-6 sm:w-80';
 
-  return <LivePopupInner positionClass={positionClass} currentActivity={currentActivity} setCurrentActivity={setCurrentActivity} />;
+  return <LivePopupInner positionClass={positionClass} isLoginPage={isLoginPage} currentActivity={currentActivity} setCurrentActivity={setCurrentActivity} />;
 };
 
 const LivePopupInner: React.FC<{
   positionClass: string;
+  isLoginPage: boolean;
   currentActivity: GlobalLiveTx | null;
   setCurrentActivity: React.Dispatch<React.SetStateAction<GlobalLiveTx | null>>;
-}> = ({ positionClass, currentActivity, setCurrentActivity }) => {
+}> = ({ positionClass, isLoginPage, currentActivity, setCurrentActivity }) => {
   useEffect(() => {
     const initialTimeout = setTimeout(() => {
       setCurrentActivity(generateGlobalLiveTx());
-    }, 4500);
+    }, isLoginPage ? 8500 : 4500);
 
     return () => clearTimeout(initialTimeout);
-  }, [setCurrentActivity]);
+  }, [setCurrentActivity, isLoginPage]);
 
   useEffect(() => {
     if (!currentActivity) return;

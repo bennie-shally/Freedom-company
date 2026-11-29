@@ -119,23 +119,31 @@ async function startServer() {
         const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || "(default)";
         const baseUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${encodeURIComponent(dbId)}/documents`;
 
-        const userRes = await fetch(`${baseUrl}/users/${encodeURIComponent(decoded.uid)}`, {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (userRes.ok) {
-          const userJson = (await userRes.json()) as { fields?: { role?: { stringValue?: string } } };
-          if (userJson.fields?.role?.stringValue === "admin") {
-            isAdmin = true;
+        try {
+          const userRes = await fetch(`${baseUrl}/users/${encodeURIComponent(decoded.uid)}`, {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
+          if (userRes.ok) {
+            const userJson = (await userRes.json()) as { fields?: { role?: { stringValue?: string } } };
+            if (userJson.fields?.role?.stringValue === "admin") {
+              isAdmin = true;
+            }
           }
+        } catch {
+          // Proceed to rule-scoped probe
         }
 
         if (!isAdmin) {
-          // Firestore rules strictly enforce isAdmin() on listing chats
-          const chatsRes = await fetch(`${baseUrl}/chats?pageSize=1`, {
-            headers: { Authorization: `Bearer ${idToken}` },
-          });
-          if (chatsRes.ok) {
-            isAdmin = true;
+          try {
+            // Firestore rules strictly enforce isAdmin() on listing chats
+            const chatsRes = await fetch(`${baseUrl}/chats?pageSize=1`, {
+              headers: { Authorization: `Bearer ${idToken}` },
+            });
+            if (chatsRes.ok) {
+              isAdmin = true;
+            }
+          } catch {
+            // Probe unavailable
           }
         }
       }
